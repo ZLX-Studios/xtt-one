@@ -60,9 +60,25 @@
         border-radius: 50%;
         margin-bottom: 32px;
         animation: pulse 2.4s ease-in-out infinite;
+        transition: border-color 0.5s ease, box-shadow 0.5s ease;
       }
 
-      .lock svg { width: 30px; height: 30px; stroke: #fff; }
+      .lock svg { width: 30px; height: 30px; stroke: #fff; overflow: visible; }
+
+      .lock .shackle {
+        transform-origin: 16px 11px;
+        transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .lock.unlocked {
+        animation: none;
+        border-color: #4ade80;
+        box-shadow: 0 0 0 10px rgba(74, 222, 128, 0.07), 0 0 42px rgba(74, 222, 128, 0.22);
+      }
+
+      .lock.unlocked .shackle { transform: rotate(-32deg); }
+      .lock.unlocked svg { stroke: #4ade80; }
+      .lock.unlocked .keyhole { fill: #4ade80; }
 
       @keyframes pulse {
         0%, 100% { border-color: #2b2b2b; box-shadow: 0 0 0 0 rgba(255,255,255,0); }
@@ -87,6 +103,9 @@
         vertical-align: 1px;
         animation: blink 1.6s ease-in-out infinite;
       }
+
+      .status.active { color: #4ade80; }
+      .status.active .dot { background: #4ade80; animation: none; }
 
       @keyframes blink {
         0%, 100% { opacity: 1; }
@@ -135,14 +154,26 @@
         text-align: left;
       }
 
+      .checks li { transition: color 0.4s ease; }
       .checks .done { color: #d9d9d9; }
       .checks .done::before { content: "✓  "; color: #4ade80; }
       .checks .pending { color: #f5c542; }
       .checks .pending::before { content: "…  "; }
       .checks .locked::before { content: "✕  "; color: #555; }
 
+      .scanline {
+        margin: 26px 0 0;
+        min-height: 1.4em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        color: #666;
+      }
+
+      .scanline .scanning { color: #9a9a9a; }
+
       button {
-        margin-top: 40px;
+        margin-top: 34px;
         min-height: 48px;
         padding: 0 28px;
         border: 1px solid #3a3a3a;
@@ -153,12 +184,13 @@
         font-size: 15px;
         font-weight: 600;
         cursor: pointer;
-        transition: border-color 0.15s ease, background 0.15s ease;
+        transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
       }
 
       button:hover { border-color: #777; background: #141414; }
       button:active { background: #1c1c1c; }
       button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+      button:disabled { opacity: 0.45; cursor: default; }
 
       footer {
         display: flex;
@@ -171,6 +203,170 @@
         color: #555;
       }
 
+      /* ---------- countdown + intro overlays ---------- */
+
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: clamp(20px, 4vw, 40px);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+
+      .overlay[hidden] { display: none; }
+
+      .overlay-kicker {
+        margin: 0 0 34px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.3em;
+        color: #4ade80;
+      }
+
+      .ring-wrap {
+        position: relative;
+        width: min(62vw, 280px);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+
+      .ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+
+      .ring circle { fill: none; stroke-width: 3; }
+      .ring-track { stroke: #1e1e1e; }
+
+      .ring-progress {
+        stroke: #fff;
+        stroke-linecap: round;
+        stroke-dasharray: 553;
+        stroke-dashoffset: 0;
+        filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.45));
+      }
+
+      .ring-progress.draining { animation: drain 0.95s linear forwards; }
+
+      @keyframes drain {
+        from { stroke-dashoffset: 0; }
+        to { stroke-dashoffset: 553; }
+      }
+
+      .count-num {
+        font-size: clamp(96px, 26vw, 150px);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: #fff;
+        text-shadow: 0 0 44px rgba(255, 255, 255, 0.35);
+      }
+
+      .count-num.tick { animation: tick 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+      @keyframes tick {
+        0% { transform: scale(1.45); opacity: 0; filter: blur(10px); }
+        22% { transform: scale(1); opacity: 1; filter: blur(0); }
+        78% { transform: scale(0.985); opacity: 1; }
+        100% { transform: scale(0.92); opacity: 0; filter: blur(6px); }
+      }
+
+      .overlay-sub {
+        margin: 34px 0 0;
+        font-size: 16px;
+        color: #b8b8b8;
+      }
+
+      .overlay-sub strong { color: #fff; }
+
+      .cancel {
+        margin-top: 26px;
+        min-height: 44px;
+        padding: 0 22px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #9a9a9a;
+        border-color: #262626;
+        background: transparent;
+      }
+
+      .cancel:hover { color: #fff; }
+
+      /* intro splash */
+
+      .intro-logo {
+        display: flex;
+        gap: 0.06em;
+        font-size: clamp(84px, 24vw, 190px);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: #fff;
+      }
+
+      .intro-logo span {
+        display: inline-block;
+        opacity: 0;
+      }
+
+      .intro.play .intro-logo span { animation: letter-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .intro.play .intro-logo span:nth-child(2) { animation-delay: 0.12s; }
+      .intro.play .intro-logo span:nth-child(3) { animation-delay: 0.24s; }
+
+      @keyframes letter-in {
+        0% { opacity: 0; transform: translateY(46px) scale(1.25); filter: blur(14px); }
+        55% { opacity: 1; filter: blur(0); }
+        100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      }
+
+      .intro-line {
+        width: min(56vw, 340px);
+        height: 2px;
+        margin-top: 30px;
+        background: linear-gradient(90deg, transparent, #fff, transparent);
+        transform: scaleX(0);
+      }
+
+      .intro.play .intro-line { animation: line-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards; }
+
+      @keyframes line-sweep {
+        from { transform: scaleX(0); opacity: 0; }
+        to { transform: scaleX(1); opacity: 1; }
+      }
+
+      .intro-domain {
+        margin: 22px 0 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        letter-spacing: 0.42em;
+        color: #8a8a8a;
+        opacity: 0;
+      }
+
+      .intro.play .intro-domain { animation: domain-in 0.7s ease 0.6s forwards; }
+
+      @keyframes domain-in {
+        from { opacity: 0; letter-spacing: 0.9em; }
+        to { opacity: 1; letter-spacing: 0.42em; }
+      }
+
+      .intro.play { animation: intro-out 1.3s ease forwards; }
+
+      @keyframes intro-out {
+        0%, 78% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .lock, .status .dot, h1 { animation: none; }
         h1 {
@@ -178,6 +374,12 @@
           -webkit-text-fill-color: #fff;
           color: #fff;
         }
+        .count-num.tick, .ring-progress.draining,
+        .intro.play, .intro.play .intro-logo span,
+        .intro.play .intro-line, .intro.play .intro-domain { animation: none; }
+        .intro-logo span, .intro-domain { opacity: 1; }
+        .intro-line { transform: scaleX(1); }
+        .lock .shackle { transition: none; }
       }
     </style>
   </head>
@@ -189,31 +391,33 @@
       </header>
 
       <main>
-        <div class="lock" aria-hidden="true">
+        <div class="lock" id="lock" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"></path>
             <rect x="4" y="11" width="16" height="10" rx="2"></rect>
-            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
-            <circle cx="12" cy="16" r="1.4" fill="#fff" stroke="none"></circle>
+            <circle class="keyhole" cx="12" cy="16" r="1.4" fill="#fff" stroke="none"></circle>
           </svg>
         </div>
 
-        <p class="status"><span class="dot" aria-hidden="true"></span>HTTPS PENDING</p>
+        <p class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">HTTPS PENDING</span></p>
 
-        <h1>Waiting for our HTTPS certificate</h1>
+        <h1 id="headline">Waiting for our HTTPS certificate</h1>
 
-        <p class="message">
+        <p class="message" id="message">
           We are currently waiting to get an HTTPS certificate for xtt.one.
-          The site is on its way — the secure connection just isn&rsquo;t ready yet.
-          Please check back in a little while.
+          This page keeps checking — the moment the certificate is live,
+          it will take you straight to the site.
         </p>
 
         <ul class="checks">
-          <li class="done">DNS connected</li>
-          <li class="pending">HTTPS certificate issuing</li>
-          <li class="locked">Secure connection not active yet</li>
+          <li class="done" id="stepDns">DNS connected</li>
+          <li class="pending" id="stepCert">HTTPS certificate issuing</li>
+          <li class="locked" id="stepSecure">Secure connection not active yet</li>
         </ul>
 
-        <button type="button" id="retry">Check again</button>
+        <p class="scanline" id="scanline" aria-live="polite"></p>
+
+        <button type="button" id="actionBtn">Check now</button>
       </main>
 
       <footer>
@@ -222,10 +426,261 @@
       </footer>
     </div>
 
+    <div class="overlay" id="countdown" hidden>
+      <p class="overlay-kicker">SECURE CONNECTION VERIFIED</p>
+      <div class="ring-wrap" aria-hidden="true">
+        <svg class="ring" viewBox="0 0 200 200">
+          <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="88"></circle>
+        </svg>
+        <div class="count-num" id="countNum">3</div>
+      </div>
+      <p class="overlay-sub" role="status" id="countdownText">Taking you to <strong>xtt.one</strong> in 3…</p>
+      <button type="button" class="cancel" id="cancelBtn">Stay on this page</button>
+    </div>
+
+    <div class="overlay intro" id="intro" hidden aria-hidden="true">
+      <div class="intro-logo"><span>X</span><span>T</span><span>T</span></div>
+      <div class="intro-line"></div>
+      <p class="intro-domain">XTT.ONE</p>
+    </div>
+
     <script>
-      document.getElementById('retry').addEventListener('click', function () {
-        window.location.reload();
-      });
+      (function () {
+        var TARGET = 'https://xtt.one/';
+        // Hash marks "we already redirected once" so that if the main page
+        // itself is missing we never bounce in a loop.
+        var REDIRECT_URL = TARGET + '#xtt-secure';
+        var RETRY_MS = 4000;
+        var PROBE_TIMEOUT_MS = 6000;
+        var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var TICK_MS = reducedMotion ? 700 : 950;
+        var INTRO_MS = reducedMotion ? 450 : 1300;
+
+        var host = window.location.hostname;
+        var onXtt = host === 'xtt.one' || host === 'www.xtt.one';
+        // If this page itself arrived over HTTPS on xtt.one, the certificate
+        // is by definition present and the connection already secure.
+        var onSecureXtt = onXtt && window.location.protocol === 'https:';
+        var alreadyRedirected =
+          onSecureXtt &&
+          window.location.hash.indexOf('xtt-secure') !== -1 &&
+          (window.location.pathname === '/' || window.location.pathname === '/index.html');
+
+        var lockEl = document.getElementById('lock');
+        var statusEl = document.getElementById('status');
+        var statusText = document.getElementById('statusText');
+        var headline = document.getElementById('headline');
+        var message = document.getElementById('message');
+        var stepCert = document.getElementById('stepCert');
+        var stepSecure = document.getElementById('stepSecure');
+        var scanline = document.getElementById('scanline');
+        var actionBtn = document.getElementById('actionBtn');
+        var countdownEl = document.getElementById('countdown');
+        var countNum = document.getElementById('countNum');
+        var countdownText = document.getElementById('countdownText');
+        var ringProgress = document.getElementById('ringProgress');
+        var cancelBtn = document.getElementById('cancelBtn');
+        var introEl = document.getElementById('intro');
+
+        var attempts = 0;
+        var scanning = false;
+        var finished = false;
+        var retryTimer = null;
+        var sequenceTimer = null;
+
+        function setStep(el, cls, text) {
+          el.className = cls;
+          el.textContent = text;
+        }
+
+        function timeNow() {
+          var d = new Date();
+          function pad(n) { return (n < 10 ? '0' : '') + n; }
+          return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+
+        // The real check: try to open an HTTPS connection to xtt.one.
+        // A resolved fetch (even an opaque no-cors one) means the TLS
+        // handshake succeeded and the certificate is valid. A rejection
+        // means no usable certificate yet (or the site is unreachable).
+        function probe() {
+          if (typeof fetch !== 'function') return Promise.resolve(false);
+          var controller = typeof AbortController === 'function' ? new AbortController() : null;
+          var timer = null;
+          if (controller) {
+            timer = setTimeout(function () { controller.abort(); }, PROBE_TIMEOUT_MS);
+          }
+          var options = { mode: 'no-cors', cache: 'no-store' };
+          if (controller) options.signal = controller.signal;
+          return fetch(TARGET + '?https-probe=' + Date.now(), options)
+            .then(function () {
+              if (timer) clearTimeout(timer);
+              return true;
+            })
+            .catch(function () {
+              if (timer) clearTimeout(timer);
+              return false;
+            });
+        }
+
+        function scheduleRetry() {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(scan, RETRY_MS);
+        }
+
+        function scan() {
+          if (scanning || finished) return;
+          scanning = true;
+          attempts += 1;
+          actionBtn.disabled = true;
+          scanline.innerHTML =
+            '<span class="scanning">Scanning https://xtt.one …</span> attempt ' + attempts;
+          probe().then(function (certLive) {
+            scanning = false;
+            actionBtn.disabled = false;
+            if (finished) return;
+            if (certLive || onSecureXtt) {
+              certificateFound();
+            } else {
+              scanline.textContent =
+                'No certificate yet · attempt ' + attempts +
+                ' · last checked ' + timeNow() + ' · retrying…';
+              scheduleRetry();
+            }
+          });
+        }
+
+        function certificateFound() {
+          clearTimeout(retryTimer);
+          setStep(stepCert, 'done', 'HTTPS certificate issued');
+          setStep(stepSecure, 'pending', 'Verifying secure connection…');
+          statusText.textContent = 'VERIFYING SECURE CONNECTION';
+          headline.textContent = 'Certificate found';
+          message.textContent =
+            'The HTTPS certificate for xtt.one is live. One last check ' +
+            'that the secure connection holds, then you are in.';
+          scanline.textContent = 'Certificate detected · verifying https://xtt.one …';
+          actionBtn.disabled = true;
+
+          // Second, confirmatory probe before declaring victory.
+          setTimeout(function () {
+            probe().then(function (secure) {
+              if (secure || onSecureXtt) {
+                verified();
+              } else {
+                // Flaky — fall back to honest waiting and keep scanning.
+                setStep(stepCert, 'pending', 'HTTPS certificate issuing');
+                setStep(stepSecure, 'locked', 'Secure connection not active yet');
+                statusText.textContent = 'HTTPS PENDING';
+                headline.textContent = 'Waiting for our HTTPS certificate';
+                message.textContent =
+                  'We are currently waiting to get an HTTPS certificate for xtt.one. ' +
+                  'This page keeps checking — the moment the certificate is live, ' +
+                  'it will take you straight to the site.';
+                scanline.textContent =
+                  'Connection did not hold · last checked ' + timeNow() + ' · retrying…';
+                actionBtn.disabled = false;
+                scheduleRetry();
+              }
+            });
+          }, 650);
+        }
+
+        function verified() {
+          finished = true;
+          setStep(stepSecure, 'done', 'Secure connection active');
+          statusEl.classList.add('active');
+          statusText.textContent = 'HTTPS ACTIVE';
+          headline.textContent = 'Secure connection verified';
+          message.textContent =
+            'Everything checks out — xtt.one is now served over HTTPS. ' +
+            'Hold on tight, taking you there now.';
+          scanline.textContent = 'Verified at ' + timeNow() + ' · https://xtt.one is secure';
+          lockEl.classList.add('unlocked');
+          actionBtn.disabled = false;
+          actionBtn.textContent = 'Go to xtt.one';
+          sequenceTimer = setTimeout(startCountdown, reducedMotion ? 500 : 1100);
+        }
+
+        function restartAnimation(el, cls) {
+          el.classList.remove(cls);
+          void el.offsetWidth; // reflow so the animation restarts
+          el.classList.add(cls);
+        }
+
+        function startCountdown() {
+          countdownEl.hidden = false;
+          cancelBtn.focus();
+          tick(3);
+        }
+
+        function tick(n) {
+          countNum.textContent = n;
+          countdownText.innerHTML = 'Taking you to <strong>xtt.one</strong> in ' + n + '…';
+          restartAnimation(countNum, 'tick');
+          restartAnimation(ringProgress, 'draining');
+          sequenceTimer = setTimeout(function () {
+            if (n > 1) {
+              tick(n - 1);
+            } else {
+              playIntro();
+            }
+          }, TICK_MS);
+        }
+
+        function playIntro() {
+          countdownEl.hidden = true;
+          introEl.hidden = false;
+          restartAnimation(introEl, 'play');
+          sequenceTimer = setTimeout(function () {
+            window.location.replace(REDIRECT_URL);
+          }, INTRO_MS);
+        }
+
+        cancelBtn.addEventListener('click', function () {
+          clearTimeout(sequenceTimer);
+          countdownEl.hidden = true;
+          introEl.hidden = true;
+          introEl.classList.remove('play');
+          message.textContent =
+            'Everything checks out — xtt.one is now served over HTTPS. ' +
+            'Head over whenever you are ready.';
+          actionBtn.focus();
+        });
+
+        actionBtn.addEventListener('click', function () {
+          if (finished || alreadyRedirected) {
+            window.location.href = TARGET;
+            return;
+          }
+          clearTimeout(retryTimer);
+          scan();
+        });
+
+        if (alreadyRedirected) {
+          // We already sent the visitor to the main page once and landed
+          // back here, so the certificate is fine but the main page is
+          // not being served. Say so instead of redirecting forever.
+          finished = true;
+          setStep(stepCert, 'done', 'HTTPS certificate issued');
+          setStep(stepSecure, 'done', 'Secure connection active');
+          statusEl.classList.add('active');
+          statusText.textContent = 'HTTPS ACTIVE';
+          headline.textContent = 'Certificate ready';
+          message.textContent =
+            'The HTTPS certificate is live and this connection is secure, ' +
+            'but the main page did not load. Give it a moment and try again.';
+          scanline.textContent = 'Secure connection verified · main page not served yet';
+          lockEl.classList.add('unlocked');
+          actionBtn.textContent = 'Try xtt.one again';
+        } else {
+          // First scan shortly after load, then keep retrying until the
+          // certificate answers.
+          scanline.textContent = 'Starting certificate scan…';
+          retryTimer = setTimeout(scan, 700);
+        }
+      })();
     </script>
   </body>
 </html>
