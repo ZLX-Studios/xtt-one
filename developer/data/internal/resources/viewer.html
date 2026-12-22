@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>XTT Developer Viewer</title>
+<style>
+  :root{
+    --bg:#000; --panel:#0a0a0f; --panel2:#10101a; --line:#23233a; --line2:#33335a;
+    --text:#f2f1ff; --muted:#a7a5c4; --faint:#6f6d92;
+    --accent:#9b8cff; --accent-dim:#5b4fc4; --green:#3ddc97; --red:#ff5c7a; --amber:#ffc857;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background-image:radial-gradient(900px 480px at 50% -10%,rgba(155,140,255,.14),transparent 65%);
+  }
+  button,input{font:inherit}
+  button,a.btn{min-height:44px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-in{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .brand{font-weight:800;letter-spacing:.14em;font-size:15px}
+  .brand span{color:var(--accent)}
+  .path{font-family:var(--mono);font-size:11.5px;color:var(--faint);word-break:break-all}
+  .topbar nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .topbar nav a{
+    color:var(--muted);text-decoration:none;font-size:13px;font-family:var(--mono);
+    border:1px solid var(--line);border-radius:999px;padding:10px 14px;display:inline-flex;align-items:center;min-height:40px;
+  }
+  .topbar nav a:hover{color:var(--text);border-color:var(--accent-dim)}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
+  h1{font-size:clamp(24px,4vw,34px);margin:4px 0 6px;letter-spacing:-.01em}
+  .lede{color:var(--muted);max-width:68ch;line-height:1.55;margin:0 0 18px;font-size:15px}
+  .lede code{font-family:var(--mono);color:var(--accent);font-size:.92em}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 20px}
+  .btn{
+    appearance:none;border:1px solid var(--line2);background:var(--panel2);color:var(--text);
+    border-radius:12px;padding:11px 16px;cursor:pointer;font-size:14px;font-weight:600;
+    display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:border-color .15s,background .15s,transform .1s;
+  }
+  .btn:hover{border-color:var(--accent)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0820}
+  .btn.primary:hover{background:#b3a6ff}
+  .btn.danger{border-color:#5a2436;color:#ffb3c2}
+  .btn.danger:hover{border-color:var(--red)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+  .btn.small{min-height:40px;padding:8px 13px;font-size:13px;border-radius:10px}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+
+  /* ---------- stage (waiting-screen preview) ---------- */
+  .stage-col{position:sticky;top:76px}
+  @media (max-width:880px){.stage-col{position:sticky;top:64px;z-index:30}}
+  .stage-label{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase;margin-bottom:8px}
+  .stage{
+    position:relative;overflow:hidden;background:#000;border:1px solid var(--line2);border-radius:20px;
+    min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:38px 26px 30px;text-align:center;
+    background-image:radial-gradient(560px 320px at 50% 0%,rgba(155,140,255,.16),transparent 70%);
+  }
+  @media (max-width:880px){.stage{min-height:430px;padding:28px 18px 24px}}
+
+  .lock-wrap{position:relative;width:104px;height:104px;display:grid;place-items:center;margin-bottom:8px}
+  .lock-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(155,140,255,.35)}
+  .lock-wrap.pulsing .lock-ring{animation:lockPulse 1.6s ease-out infinite}
+  .lock-wrap.pulsing .lock-ring.r2{animation-delay:.53s}
+  .lock-wrap.pulsing .lock-ring.r3{animation-delay:1.06s}
+  @keyframes lockPulse{0%{transform:scale(.62);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+  .lock-svg{width:58px;height:58px;overflow:visible;filter:drop-shadow(0 0 14px rgba(155,140,255,.45))}
+  .lock-wrap.pulsing .lock-svg{animation:lockBob 1.6s ease-in-out infinite}
+  @keyframes lockBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .shackle{transform-origin:38px 30px;transition:transform .7s cubic-bezier(.34,1.4,.4,1)}
+  .lock-svg.unlocked .shackle{transform:rotate(-38deg) translateY(-3px)}
+  .lock-body{transition:fill .5s}
+  .lock-svg.unlocked .lock-body{fill:var(--green)}
+  .lock-svg.unlocked{filter:drop-shadow(0 0 18px rgba(61,220,151,.55))}
+  .lock-check{opacity:0;transition:opacity .4s .25s}
+  .lock-svg.unlocked .lock-check{opacity:1}
+  .lock-keyhole{transition:opacity .3s}
+  .lock-svg.unlocked .lock-keyhole{opacity:0}
+
+  .shine{
+    font-size:clamp(21px,3.4vw,29px);font-weight:800;line-height:1.25;margin:10px 0 6px;max-width:22ch;
+    background:linear-gradient(100deg,#fff 30%,var(--accent) 48%,#fff 62%);
+    background-size:220% 100%;background-position:110% 0;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .shine.play{animation:shineSweep 1.8s ease-in-out}
+  @keyframes shineSweep{from{background-position:110% 0}to{background-position:-110% 0}}
+  .stage-sub{color:var(--muted);font-size:14px;margin:0;min-height:20px}
+  .dots{display:inline-flex;gap:5px;margin-left:2px;vertical-align:baseline}
+  .dots i{width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block;opacity:.25}
+  .dots.play i{animation:dotBounce 1.2s ease-in-out infinite}
+  .dots.play i:nth-child(2){animation-delay:.15s}
+  .dots.play i:nth-child(3){animation-delay:.3s}
+  @keyframes dotBounce{0%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+
+  .bar{width:min(340px,84%);height:5px;border-radius:99px;background:#1c1c30;margin:20px auto 4px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent-dim),var(--accent))}
+  .bar.play i{animation:barFill 2.4s ease-in-out forwards}
+  .bar.indeterminate i{width:38%;animation:barSlide 1.3s ease-in-out infinite}
+  @keyframes barFill{from{width:0}to{width:100%}}
+  @keyframes barSlide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+
+  .steps{list-style:none;margin:18px 0 0;padding:0;width:min(360px,92%);text-align:left;display:grid;gap:8px}
+  .step{
+    display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:12px;
+    padding:10px 13px;background:rgba(16,16,26,.75);font-size:14px;color:var(--muted);transition:border-color .3s,color .3s;
+  }
+  .step .ic{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--line2);color:var(--faint)}
+  .step .st{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--faint)}
+  .step.scanning{color:var(--text);border-color:var(--accent-dim)}
+  .step.scanning .ic{border-color:transparent;border-top-color:var(--accent);animation:spin .8s linear infinite;color:transparent}
+  .step.scanning .st{color:var(--accent)}
+  .step.verified{color:var(--text);border-color:rgba(61,220,151,.45)}
+  .step.verified .ic{background:rgba(61,220,151,.15);border-color:var(--green);color:var(--green)}
+  .step.verified .st{color:var(--green)}
+  .step.failed{color:#ffd7de;border-color:rgba(255,92,122,.5)}
+  .step.failed .ic{background:rgba(255,92,122,.14);border-color:var(--red);color:var(--red)}
+  .step.failed .st{color:var(--red)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .stage-msg{margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--faint);min-height:18px;max-width:46ch}
+  .stage-msg.good{color:var(--green)} .stage-msg.bad{color:var(--red)} .stage-msg.warn{color:var(--amber)}
+
+  /* countdown + intro overlays */
+  .overlay{
+    position:absolute;inset:0;background:rgba(0,0,0,.94);display:none;place-items:center;z-index:5;text-align:center;padding:24px;
+  }
+  .overlay.show{display:grid}
+  .cd-wrap{position:relative;width:190px;height:190px;margin:0 auto}
+  .cd-ring{transform:rotate(-90deg)}
+  .cd-ring circle{fill:none;stroke-width:6}
+  .cd-ring .track{stroke:#1e1e36}
+  .cd-ring .prog{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:534;stroke-dashoffset:0;filter:drop-shadow(0 0 8px rgba(155,140,255,.7))}
+  .cd-num{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;font-weight:800}
+  .cd-num.pop{animation:cdPop .55s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes cdPop{0%{transform:scale(1.55);opacity:0}100%{transform:scale(1);opacity:1}}
+  .cd-caption{color:var(--muted);margin-top:16px;font-size:14px}
+  .cd-caption code{font-family:var(--mono);color:var(--accent)}
+
+  .intro-xtt{font-size:clamp(64px,14vw,104px);font-weight:900;letter-spacing:.08em;line-height:1;display:flex;justify-content:center}
+  .intro-xtt span{
+    background:linear-gradient(100deg,#fff 30%,var(--accent) 50%,#fff 65%);background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;
+  }
+  .overlay.show .intro-xtt span{animation:introLetter .8s cubic-bezier(.2,1.4,.4,1) forwards,shineSweep 1.6s .5s ease-in-out}
+  .overlay.show .intro-xtt span:nth-child(2){animation-delay:.14s,.64s}
+  .overlay.show .intro-xtt span:nth-child(3){animation-delay:.28s,.78s}
+  @keyframes introLetter{from{opacity:0;transform:translateY(34px) scale(.8)}to{opacity:1;transform:none}}
+  .intro-ring{width:120px;height:120px;border-radius:50%;border:1px solid rgba(155,140,255,.6);margin:0 auto -70px;opacity:0}
+  .overlay.show .intro-ring{animation:introRing 1.6s ease-out forwards}
+  @keyframes introRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+  .intro-sub{color:var(--muted);letter-spacing:.3em;font-size:12px;text-transform:uppercase;margin-top:14px;opacity:0}
+  .overlay.show .intro-sub{animation:fadeIn .8s .55s forwards}
+  @keyframes fadeIn{to{opacity:1}}
+
+  /* ---------- test cards ---------- */
+  .group-title{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:26px 0 10px}
+  .group-title:first-child{margin-top:0}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:16px;margin-bottom:12px}
+  .card-head{display:flex;align-items:flex-start;gap:10px}
+  .card h2{font-size:16px;margin:0;line-height:1.3}
+  .card p{color:var(--muted);font-size:13.5px;line-height:1.55;margin:6px 0 12px}
+  .card p code{font-family:var(--mono);color:var(--accent);font-size:.92em}
+  .badge{
+    margin-left:auto;flex:0 0 auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;
+    border:1px solid var(--line2);color:var(--faint);border-radius:999px;padding:5px 10px;text-transform:uppercase;white-space:nowrap;
+  }
+  .badge.running{color:var(--amber);border-color:rgba(255,200,87,.5)}
+  .badge.pass{color:var(--green);border-color:rgba(61,220,151,.5)}
+  .badge.fail{color:var(--red);border-color:rgba(255,92,122,.55)}
+  .badge.info{color:var(--accent);border-color:var(--accent-dim)}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .result{font-family:var(--mono);font-size:12px;color:var(--faint);margin-top:11px;line-height:1.6;word-break:break-word}
+  .result:empty{display:none}
+  .result.good{color:var(--green)} .result.bad{color:var(--red)}
+
+  /* code gate + risks previews */
+  .gate-form{display:flex;gap:8px;flex-wrap:wrap}
+  .gate-form input{
+    flex:1 1 160px;min-height:44px;background:#000;border:1px solid var(--line2);border-radius:12px;
+    color:var(--text);padding:11px 14px;font-family:var(--mono);letter-spacing:.14em;
+  }
+  .gate-form input::placeholder{color:var(--faint);letter-spacing:.05em}
+  .gate-form.shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  .risks-btn{
+    font-size:12.5px;color:var(--faint);border:1px solid var(--line);background:transparent;border-radius:999px;
+    padding:9px 15px;text-decoration:none;display:inline-flex;align-items:center;min-height:40px;
+  }
+  .risks-btn:hover{color:var(--text);border-color:var(--accent-dim)}
+
+  /* log */
+  .log-card{margin-top:22px}
+  .log{
+    font-family:var(--mono);font-size:12px;line-height:1.75;color:var(--muted);
+    max-height:240px;overflow:auto;margin:0;padding:0;list-style:none;
+  }
+  .log li{border-bottom:1px dashed #191930;padding:3px 0;word-break:break-word}
+  .log .t{color:var(--faint)}
+  .log .ok{color:var(--green)} .log .err{color:var(--red)} .log .run{color:var(--amber)}
+  .log-empty{color:var(--faint)}
+
+  footer{margin-top:34px;color:var(--faint);font-size:12.5px;line-height:1.7;font-family:var(--mono)}
+  footer a{color:var(--muted)}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .lock-wrap.pulsing .lock-ring,.lock-wrap.pulsing .lock-svg,.dots.play i{animation:none}
+    .dots.play i{opacity:.8}
+    .shine.play{animation-duration:.01s}
+    .bar.indeterminate i{animation-duration:2.6s}
+    .cd-num.pop,.gate-form.shake{animation:none}
+    .overlay.show .intro-xtt span{animation:fadeIn .3s forwards}
+    .overlay.show .intro-ring{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div>
+      <div class="brand">XTT <span>DEVELOPER VIEWER</span></div>
+      <div class="path">/developer/data/internal/resources/viewer</div>
+    </div>
+    <nav aria-label="Site pages">
+      <a href="/">&#8592; / waiting page</a>
+      <a href="/main.html">/main.html About</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1>Test every hidden feature</h1>
+  <p class="lede">Developer test bench for the xtt.one HTTPS waiting screen. Every control below runs a real preview on the stage — animations, status steps, the certificate scan, the countdown, the intro splash and the code gate. Safe tests never navigate away; the two tests that really redirect are labelled as such.</p>
+
+  <div class="toolbar">
+    <button class="btn primary" id="runAll" type="button">&#9654; Run all safe tests</button>
+    <button class="btn" id="resetStage" type="button">Reset stage</button>
+    <button class="btn danger" id="stopAll" type="button">Stop everything</button>
+  </div>
+
+  <div class="layout">
+    <!-- ============ CONTROLS ============ -->
+    <div id="controls">
+
+      <p class="group-title">Padlock</p>
+      <section class="card" data-test="lock">
+        <div class="card-head"><h2>Padlock pulse + unlock</h2><span class="badge" data-badge>idle</span></div>
+        <p>Pulsing rings while waiting, then the shackle swings open, the body turns green and the check appears — exactly as on the waiting screen when the certificate lands.</p>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-run="lockPulse">Pulse only</button>
+          <button class="btn small" type="button" data-run="lockUnlock">Pulse &#8594; unlock</button>
+          <button class="btn small" type="button" data-run="lockRelock">Re-lock</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <p class="group-title">Status steps</p>
+      <section class="card" data-test="steps">
+        <div class="card-head"><h2>DNS &#8594; certificate &#8594; secure connection</h2><span class="badge" data-badge>idle</span></div>
+        <p>All four states of the three-step sequence: waiting, scanning (spinner), verified (green check) and failed (red cross).</p>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-run="stepsWaiting">Waiting</button>
+          <button class="btn small" type="button" data-run="stepsScanning">Scanning</button>
+          <button class="btn small" type="button" data-run="stepsVerified">Verified</button>
+          <button class="btn small" type="button" data-run="stepsFailed">Failed</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <p class="group-title">Certificate scan</p>
+      <section class="card" data-test="scan">
+        <div class="card-head"><h2>Real certificate probe</h2><span class="badge" data-badge>idle</span></div>
+        <p>Actually fetches <code>https://xtt.one/</code> (<code>no-cors</code>, <code>no-store</code>, 8s timeout). If the fetch resolves, the browser completed the TLS handshake — the certificate is being served. If it rejects or times out, it honestly reports that. Simulated runs never touch the network.</p>
+        <div class="btn-row">
+          <button class="btn small primary" type="button" data-run="scanReal">Run real scan</button>
+          <button class="btn small" type="button" data-run="scanSimOk">Simulated success</button>
+          <button class="btn small" type="button" data-run="scanSimFail">Simulated failure</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <p class="group-title">Countdown &amp; intro</p>
+      <section class="card" data-test="countdown">
+        <div class="card-head"><h2>3-2-1 countdown with draining ring</h2><span class="badge" data-badge>idle</span></div>
+        <p>Preview only — ends on this page. The second button is the real thing and navigates to <code>/main.html</code> when the ring empties.</p>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-run="countdownPreview">Countdown preview</button>
+          <button class="btn small danger" type="button" data-run="countdownRedirect">Countdown + redirect to /main.html</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <section class="card" data-test="intro">
+        <div class="card-head"><h2>Intro splash</h2><span class="badge" data-badge>idle</span></div>
+        <p>The XTT splash that plays right before the redirect: letters stagger in, shine sweeps across, ring expands out.</p>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-run="introPreview">Play intro splash</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <section class="card" data-test="full">
+        <div class="card-head"><h2>Full success sequence</h2><span class="badge" data-badge>idle</span></div>
+        <p>End to end: steps verify &#8594; padlock unlocks &#8594; 3-2-1 countdown &#8594; intro splash. The safe version stops and reports <code>would redirect to /main.html</code>; the other really goes there.</p>
+        <div class="btn-row">
+          <button class="btn small primary" type="button" data-run="fullSafe">Full sequence (safe)</button>
+          <button class="btn small danger" type="button" data-run="fullRedirect">Full sequence + real redirect</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <p class="group-title">Headline &amp; loading</p>
+      <section class="card" data-test="headline">
+        <div class="card-head"><h2>Shine headline, dots, loading bar</h2><span class="badge" data-badge>idle</span></div>
+        <p>Replays the shine sweep across the headline, the bouncing waiting dots and the loading bar fill.</p>
+        <div class="btn-row">
+          <button class="btn small" type="button" data-run="shineReplay">Replay all three</button>
+          <button class="btn small" type="button" data-run="barIndeterminate">Indeterminate bar</button>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <p class="group-title">Hidden features</p>
+      <section class="card" data-test="gate">
+        <div class="card-head"><h2>Developer code gate</h2><span class="badge" data-badge>idle</span></div>
+        <p>Preview of the code entry on the waiting page. Correct code is accepted, wrong code shakes with an error. Preview mode never navigates away.</p>
+        <form class="gate-form" id="gateForm" autocomplete="off">
+          <input id="gateInput" type="text" placeholder="Enter developer code" aria-label="Developer code" autocapitalize="none" spellcheck="false">
+          <button class="btn small primary" type="submit">Enter</button>
+        </form>
+        <div class="result" data-result></div>
+      </section>
+
+      <section class="card" data-test="risks">
+        <div class="card-head"><h2>&ldquo;I understand the risks&rdquo; button</h2><span class="badge" data-badge>idle</span></div>
+        <p>The small bypass button from the waiting page, exactly as visitors see it. This one is live — it links to <code>/main.html</code>.</p>
+        <div class="btn-row">
+          <a class="risks-btn" href="/main.html" id="risksBtn">I understand the risks, take me to the site</a>
+        </div>
+        <div class="result" data-result></div>
+      </section>
+
+      <section class="card log-card" aria-label="Test log">
+        <div class="card-head"><h2>Test log</h2>
+          <button class="btn small" type="button" id="clearLog" style="margin-left:auto">Clear</button>
+        </div>
+        <ul class="log" id="log" aria-live="polite"><li class="log-empty">No tests run yet.</li></ul>
+      </section>
+    </div>
+
+    <!-- ============ STAGE ============ -->
+    <div class="stage-col">
+      <div class="stage-label"><span>Stage — waiting screen preview</span><span id="stageState">idle</span></div>
+      <div class="stage" id="stage">
+        <div class="lock-wrap" id="lockWrap">
+          <span class="lock-ring"></span><span class="lock-ring r2"></span><span class="lock-ring r3"></span>
+          <svg class="lock-svg" id="lockSvg" viewBox="0 0 76 76" role="img" aria-label="Padlock">
+            <path class="shackle" d="M24 34 V24 a14 14 0 0 1 28 0 v10" fill="none" stroke="#9b8cff" stroke-width="6" stroke-linecap="round"/>
+            <rect class="lock-body" x="16" y="34" width="44" height="34" rx="9" fill="#9b8cff"/>
+            <g class="lock-keyhole" fill="#0b0820">
+              <circle cx="38" cy="48" r="5"/>
+              <rect x="35.6" y="50" width="4.8" height="9" rx="2.4"/>
+            </g>
+            <path class="lock-check" d="M28 51 l7 7 l13 -14" fill="none" stroke="#06281a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h2 class="shine" id="shineHeadline">We are currently waiting to get an HTTPS certificate</h2>
+        <p class="stage-sub"><span id="stageSub">Checking the secure connection</span><span class="dots" id="dots"><i></i><i></i><i></i></span></p>
+
+        <div class="bar" id="loadBar"><i></i></div>
+
+        <ol class="steps" id="steps">
+          <li class="step" data-step="dns"><span class="ic">&#8230;</span>DNS resolves to GitHub Pages<span class="st">WAITING</span></li>
+          <li class="step" data-step="cert"><span class="ic">&#8230;</span>HTTPS certificate issued<span class="st">WAITING</span></li>
+          <li class="step" data-step="secure"><span class="ic">&#8230;</span>Secure connection verified<span class="st">WAITING</span></li>
+        </ol>
+
+        <p class="stage-msg" id="stageMsg" aria-live="polite">Stage ready. Pick a test.</p>
+
+        <div class="overlay" id="countdownOverlay" aria-hidden="true">
+          <div>
+            <div class="cd-wrap">
+              <svg class="cd-ring" width="190" height="190" viewBox="0 0 190 190">
+                <circle class="track" cx="95" cy="95" r="85"></circle>
+                <circle class="prog" id="cdProg" cx="95" cy="95" r="85"></circle>
+              </svg>
+              <div class="cd-num" id="cdNum">3</div>
+            </div>
+            <p class="cd-caption" id="cdCaption">Redirecting to <code>/main.html</code></p>
+          </div>
+        </div>
+
+        <div class="overlay" id="introOverlay" aria-hidden="true">
+          <div>
+            <div class="intro-ring"></div>
+            <div class="intro-xtt"><span>X</span><span>T</span><span>T</span></div>
+            <p class="intro-sub">Secure connection</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    xtt.one developer viewer &middot; internal test page<br>
+    <a href="/">&#8592; back to / (waiting page)</a> &middot; <a href="/main.html">/main.html (About page)</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(s, r){ return (r||document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var lockWrap = $("#lockWrap"), lockSvg = $("#lockSvg"), shine = $("#shineHeadline"),
+      dots = $("#dots"), bar = $("#loadBar"), stageMsg = $("#stageMsg"), stageSub = $("#stageSub"),
+      stageState = $("#stageState"), cdOverlay = $("#countdownOverlay"), cdNum = $("#cdNum"),
+      cdProg = $("#cdProg"), cdCaption = $("#cdCaption"), introOverlay = $("#introOverlay"),
+      logEl = $("#log");
+
+  /* ---------- cancellable timers ---------- */
+  var timers = [], rafId = null, runToken = 0;
+  function later(fn, ms){
+    var id = setTimeout(fn, ms); timers.push(id); return id;
+  }
+  function wait(ms){
+    var token = runToken;
+    return new Promise(function(resolve){
+      later(function(){ resolve(token === runToken); }, ms);
+    });
+  }
+  function stopEverything(){
+    runToken++;
+    timers.forEach(clearTimeout); timers = [];
+    if (rafId) cancelAnimationFrame(rafId); rafId = null;
+    cdOverlay.classList.remove("show"); introOverlay.classList.remove("show");
+    bar.classList.remove("indeterminate");
+  }
+
+  /* ---------- log + badges ---------- */
+  function stamp(){
+    var d = new Date();
+    return d.toTimeString().slice(0,8);
+  }
+  function log(msg, cls){
+    var empty = $(".log-empty", logEl); if (empty) empty.remove();
+    var li = document.createElement("li");
+    li.innerHTML = '<span class="t">' + stamp() + '</span> <span class="' + (cls||"") + '"></span>';
+    li.lastChild.textContent = msg;
+    logEl.insertBefore(li, logEl.firstChild);
+    while (logEl.children.length > 60) logEl.lastChild.remove();
+  }
+  function card(name){ return document.querySelector('[data-test="' + name + '"]'); }
+  function setBadge(name, state, text){
+    var b = $("[data-badge]", card(name));
+    b.className = "badge " + state; b.textContent = text || state;
+  }
+  function setResult(name, text, cls){
+    var r = $("[data-result]", card(name));
+    r.textContent = text; r.className = "result " + (cls||"");
+  }
+  function setStage(state, msg, cls){
+    stageState.textContent = state;
+    if (msg != null){ stageMsg.textContent = msg; stageMsg.className = "stage-msg " + (cls||""); }
+  }
+
+  /* ---------- stage primitives ---------- */
+  function restart(el, cls){
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  }
+  function setStep(key, state){
+    var li = document.querySelector('[data-step="' + key + '"]');
+    var ic = $(".ic", li), st = $(".st", li);
+    li.className = "step " + (state === "waiting" ? "" : state);
+    if (state === "waiting"){ ic.innerHTML = "&#8230;"; st.textContent = "WAITING"; }
+    if (state === "scanning"){ ic.innerHTML = "&#8230;"; st.textContent = "SCANNING"; }
+    if (state === "verified"){ ic.innerHTML = "&#10003;"; st.textContent = "VERIFIED"; }
+    if (state === "failed"){ ic.innerHTML = "&#10005;"; st.textContent = "FAILED"; }
+  }
+  function allSteps(state){ ["dns","cert","secure"].forEach(function(k){ setStep(k, state); }); }
+  function resetStage(){
+    stopEverything();
+    lockWrap.classList.remove("pulsing");
+    lockSvg.classList.remove("unlocked");
+    allSteps("waiting");
+    bar.classList.remove("play","indeterminate");
+    dots.classList.remove("play");
+    stageSub.textContent = "Checking the secure connection";
+    setStage("idle", "Stage reset. Pick a test.");
+  }
+
+  /* ---------- individual tests (each returns a Promise) ---------- */
+  function testLockPulse(){
+    setBadge("lock","running"); setStage("running","Padlock pulsing — waiting state.");
+    lockSvg.classList.remove("unlocked");
+    restart(lockWrap, "pulsing");
+    log("Padlock pulse started","run");
+    return wait(reduced ? 600 : 2400).then(function(ok){
+      if (!ok) return;
+      setBadge("lock","pass"); setResult("lock","Pulse rings + bob ran. Re-run any time.","good");
+      setStage("pass","Pulse OK — still locked, still waiting.","warn");
+      log("Padlock pulse: PASS","ok");
+    });
+  }
+  function testLockUnlock(){
+    setBadge("lock","running"); setStage("running","Pulsing, then unlocking…");
+    lockSvg.classList.remove("unlocked");
+    restart(lockWrap, "pulsing");
+    log("Padlock unlock sequence started","run");
+    return wait(reduced ? 400 : 1500).then(function(ok){
+      if (!ok) return;
+      lockWrap.classList.remove("pulsing");
+      lockSvg.classList.add("unlocked");
+      stageSub.textContent = "Secure connection verified";
+      return wait(900);
+    }).then(function(ok){
+      if (ok === false) return;
+      setBadge("lock","pass"); setResult("lock","Shackle opened, body green, check shown.","good");
+      setStage("pass","Unlocked. That is the certificate-landed moment.","good");
+      log("Padlock unlock: PASS","ok");
+    });
+  }
+  function testLockRelock(){
+    lockWrap.classList.remove("pulsing");
+    lockSvg.classList.remove("unlocked");
+    stageSub.textContent = "Checking the secure connection";
+    setBadge("lock","info","re-locked"); setResult("lock","Back to locked state.");
+    setStage("idle","Re-locked.");
+    log("Padlock re-locked");
+    return Promise.resolve();
+  }
+
+  function stepsState(state, label){
+    return function(){
+      setBadge("steps","running"); setStage("running","Steps: " + label + "…");
+      log("Steps -> " + label,"run");
+      if (state === "waiting"){
+        allSteps("waiting");
+        return wait(500).then(function(ok){ if(!ok) return;
+          setBadge("steps","pass"); setResult("steps","All three steps WAITING.","good");
+          setStage("pass","Waiting state shown.","warn"); log("Steps waiting: PASS","ok"); });
+      }
+      if (state === "scanning"){
+        allSteps("waiting");
+        var chain = Promise.resolve(true);
+        ["dns","cert","secure"].forEach(function(k){
+          chain = chain.then(function(ok){ if(!ok) return false; setStep(k,"scanning"); return wait(750); });
+        });
+        return chain.then(function(ok){ if(!ok) return;
+          setBadge("steps","pass"); setResult("steps","Spinner moved DNS -> certificate -> secure. Left in scanning state on purpose.","good");
+          setStage("pass","Scanning state shown (spinners running).","warn"); log("Steps scanning: PASS","ok"); });
+      }
+      if (state === "verified"){
+        allSteps("waiting");
+        var chain2 = Promise.resolve(true);
+        ["dns","cert","secure"].forEach(function(k){
+          chain2 = chain2.then(function(ok){ if(!ok) return false; setStep(k,"scanning"); return wait(550); })
+                         .then(function(ok){ if(!ok) return false; setStep(k,"verified"); return wait(220); });
+        });
+        return chain2.then(function(ok){ if(!ok) return;
+          setBadge("steps","pass"); setResult("steps","All three steps VERIFIED with green checks.","good");
+          setStage("pass","Verified state shown.","good"); log("Steps verified: PASS","ok"); });
+      }
+      /* failed */
+      allSteps("waiting"); setStep("dns","scanning");
+      return wait(650).then(function(ok){ if(!ok) return false;
+        setStep("dns","verified"); setStep("cert","scanning"); return wait(850);
+      }).then(function(ok){ if(!ok) return;
+        setStep("cert","failed"); setStep("secure","waiting");
+        setBadge("steps","pass"); setResult("steps","DNS verified, certificate FAILED, secure still waiting — the honest not-yet state.","good");
+        setStage("pass","Failed state shown at the certificate step.","bad"); log("Steps failed: PASS","ok"); });
+    };
+  }
+
+  function scanSequence(outcome){
+    /* outcome: "ok" | "fail" — drives steps + bar; resolves true/false */
+    allSteps("waiting");
+    bar.classList.remove("play"); bar.classList.add("indeterminate");
+    dots.classList.add("play");
+    setStep("dns","scanning");
+    return wait(700).then(function(ok){ if(!ok) return false;
+      setStep("dns","verified"); setStep("cert","scanning"); return wait(1100);
+    }).then(function(ok){ if(!ok) return false;
+      bar.classList.remove("indeterminate"); dots.classList.remove("play");
+      if (outcome === "ok"){
+        setStep("cert","verified"); setStep("secure","scanning");
+        return wait(700).then(function(ok2){ if(!ok2) return false; setStep("secure","verified"); return true; });
+      }
+      setStep("cert","failed");
+      return true;
+    });
+  }
+
+  function testScanSimOk(){
+    setBadge("scan","running"); setStage("running","Simulated scan: success path…");
+    log("Simulated scan (success) started","run");
+    return scanSequence("ok").then(function(ok){ if(!ok) return;
+      setBadge("scan","pass"); setResult("scan","Simulated success: all steps verified. No network used.","good");
+      setStage("pass","Simulated scan succeeded.","good"); log("Simulated scan success: PASS","ok"); });
+  }
+  function testScanSimFail(){
+    setBadge("scan","running"); setStage("running","Simulated scan: failure path…");
+    log("Simulated scan (failure) started","run");
+    return scanSequence("fail").then(function(ok){ if(!ok) return;
+      setBadge("scan","pass"); setResult("scan","Simulated failure: certificate step failed, secure step never started. No network used.","good");
+      setStage("pass","Simulated scan failed as designed.","bad"); log("Simulated scan failure: PASS","ok"); });
+  }
+
+  function testScanReal(){
+    setBadge("scan","running"); setStage("running","Real probe: fetching https://xtt.one/ …");
+    setResult("scan","Probing https://xtt.one/ (no-cors, no-store, 8s timeout)…");
+    log("Real certificate probe started","run");
+    allSteps("waiting"); setStep("dns","scanning");
+    bar.classList.remove("play"); bar.classList.add("indeterminate"); dots.classList.add("play");
+
+    var started = Date.now();
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timeoutId = setTimeout(function(){ if (controller) controller.abort(); }, 8000);
+    var opts = { mode:"no-cors", cache:"no-store" };
+    if (controller) opts.signal = controller.signal;
+
+    return fetch("https://xtt.one/?dev-probe=" + Date.now(), opts).then(function(){
+      clearTimeout(timeoutId);
+      var ms = Date.now() - started;
+      bar.classList.remove("indeterminate"); dots.classList.remove("play");
+      setStep("dns","verified"); setStep("cert","verified"); setStep("secure","verified");
+      setBadge("scan","pass","cert live");
+      setResult("scan","Fetch resolved in " + ms + "ms (opaque response). The browser completed the TLS handshake, so xtt.one is serving a certificate it accepts.","good");
+      setStage("pass","Real scan: certificate is live (" + ms + "ms).","good");
+      log("Real probe: RESOLVED in " + ms + "ms — TLS handshake OK","ok");
+    }).catch(function(err){
+      clearTimeout(timeoutId);
+      var ms = Date.now() - started;
+      var timedOut = err && err.name === "AbortError";
+      bar.classList.remove("indeterminate"); dots.classList.remove("play");
+      setStep("dns","verified"); setStep("cert","failed");
+      setBadge("scan","fail", timedOut ? "timed out" : "no cert yet");
+      setResult("scan",(timedOut ? "Timed out after 8s" : "Fetch rejected after " + ms + "ms (" + (err && err.name ? err.name : "network error") + ")") +
+        ". No usable HTTPS yet — certificate not issued, not trusted, or unreachable from here. That is the honest result.","bad");
+      setStage("fail","Real scan: no usable HTTPS yet.","bad");
+      log("Real probe: " + (timedOut ? "TIMEOUT" : "REJECTED") + " after " + ms + "ms","err");
+    });
+  }
+
+  var CIRC = 534; /* 2 * pi * 85 */
+  function runCountdown(redirect){
+    setBadge("countdown","running");
+    setStage("running", redirect ? "Countdown, then really redirecting…" : "Countdown preview (no redirect)…");
+    cdCaption.innerHTML = redirect
+      ? 'Redirecting to <code>/main.html</code>'
+      : 'Preview only — would redirect to <code>/main.html</code>';
+    cdOverlay.classList.add("show"); cdOverlay.setAttribute("aria-hidden","false");
+    log("Countdown started" + (redirect ? " (+ real redirect)" : " (preview)"),"run");
+
+    var total = 3000, start = performance.now(), lastNum = null, token = runToken;
+    return new Promise(function(resolve){
+      function frame(now){
+        if (token !== runToken){ resolve(false); return; }
+        var elapsed = now - start;
+        var remain = Math.max(0, total - elapsed);
+        cdProg.style.strokeDashoffset = String(CIRC * (1 - remain / total));
+        var num = Math.max(1, Math.ceil(remain / 1000));
+        if (num !== lastNum){
+          lastNum = num; cdNum.textContent = String(num);
+          restart(cdNum, "pop");
+        }
+        if (elapsed < total){ rafId = requestAnimationFrame(frame); }
+        else {
+          cdNum.textContent = "0"; restart(cdNum, "pop");
+          later(function(){
+            cdOverlay.classList.remove("show"); cdOverlay.setAttribute("aria-hidden","true");
+            if (redirect){
+              setBadge("countdown","pass","redirecting");
+              setResult("countdown","Ring empty — navigating to /main.html now.","good");
+              setStage("pass","Redirecting to /main.html…","good");
+              log("Countdown done — redirecting to /main.html","ok");
+              window.location.href = "/main.html";
+            } else {
+              setBadge("countdown","pass");
+              setResult("countdown","3-2-1 with draining ring finished. Preview only — you are still here.","good");
+              setStage("pass","Countdown preview complete. No redirect.","good");
+              log("Countdown preview: PASS","ok");
+            }
+            resolve(true);
+          }, 450);
+        }
+      }
+      rafId = requestAnimationFrame(frame);
+    });
+  }
+
+  function testIntro(){
+    setBadge("intro","running"); setStage("running","Intro splash playing…");
+    log("Intro splash started","run");
+    introOverlay.classList.remove("show"); void introOverlay.offsetWidth;
+    introOverlay.classList.add("show"); introOverlay.setAttribute("aria-hidden","false");
+    return wait(reduced ? 900 : 2100).then(function(ok){
+      introOverlay.classList.remove("show"); introOverlay.setAttribute("aria-hidden","true");
+      if (!ok) return;
+      setBadge("intro","pass"); setResult("intro","Letters staggered in, shine swept, ring expanded.","good");
+      setStage("pass","Intro splash OK.","good"); log("Intro splash: PASS","ok");
+    });
+  }
+
+  function testFull(redirect){
+    setBadge("full","running"); setStage("running","Full success sequence…");
+    log("Full sequence started" + (redirect ? " (+ real redirect)" : " (safe)"),"run");
+    lockSvg.classList.remove("unlocked"); restart(lockWrap, "pulsing");
+    stageSub.textContent = "Checking the secure connection";
+    return scanSequence("ok").then(function(ok){ if(!ok) return false;
+      lockWrap.classList.remove("pulsing"); lockSvg.classList.add("unlocked");
+      stageSub.textContent = "Secure connection verified";
+      setStage("running","Verified and unlocked — countdown next…","good");
+      return wait(1000);
+    }).then(function(ok){ if(!ok) return false;
+      return runCountdown(false);
+    }).then(function(ok){ if(!ok) return false;
+      return testIntro();
+    }).then(function(ok){ if(ok === false) return;
+      if (redirect){
+        setBadge("full","pass","redirecting");
+        setResult("full","Sequence complete — navigating to /main.html now.","good");
+        setStage("pass","Redirecting to /main.html…","good");
+        log("Full sequence done — redirecting to /main.html","ok");
+        window.location.href = "/main.html";
+      } else {
+        setBadge("full","pass");
+        setResult("full","Verified -> unlock -> countdown -> intro all ran. Stopped here: would redirect to /main.html.","good");
+        setStage("pass","Full sequence OK — would redirect to /main.html.","good");
+        log("Full sequence (safe): PASS — would redirect to /main.html","ok");
+      }
+    });
+  }
+
+  function testShine(){
+    setBadge("headline","running"); setStage("running","Shine, dots and bar replaying…");
+    log("Headline/dots/bar replay started","run");
+    restart(shine, "play");
+    dots.classList.remove("play"); void dots.offsetWidth; dots.classList.add("play");
+    bar.classList.remove("indeterminate"); restart(bar, "play");
+    return wait(reduced ? 700 : 2500).then(function(ok){ if(!ok) return;
+      setBadge("headline","pass"); setResult("headline","Shine swept, dots bounced, bar filled to 100%.","good");
+      setStage("pass","Headline animations OK.","good"); log("Shine/dots/bar: PASS","ok"); });
+  }
+  function testBarIndeterminate(){
+    setBadge("headline","running"); setStage("running","Indeterminate loading bar (scanning style)…");
+    bar.classList.remove("play"); bar.classList.add("indeterminate");
+    dots.classList.add("play");
+    log("Indeterminate bar started","run");
+    return wait(2600).then(function(ok){
+      bar.classList.remove("indeterminate"); dots.classList.remove("play");
+      if (!ok) return;
+      setBadge("headline","pass"); setResult("headline","Indeterminate bar slid for 2.6s, then stopped cleanly.","good");
+      setStage("pass","Indeterminate bar OK.","good"); log("Indeterminate bar: PASS","ok"); });
+  }
+
+  /* ---------- code gate preview ---------- */
+  var gateAttempts = 0;
+  $("#gateForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = $("#gateInput"), form = $("#gateForm");
+    var code = input.value.trim().toLowerCase();
+    gateAttempts++;
+    if (code === "xtt57"){
+      setBadge("gate","pass","accepted");
+      setResult("gate","Code accepted on attempt " + gateAttempts + ". On the waiting page this opens /developer/data/internal/resources/viewer — preview mode stays here.","good");
+      setStage("pass","Developer code accepted (preview, no navigation).","good");
+      log("Code gate: correct code accepted (attempt " + gateAttempts + ")","ok");
+      input.value = "";
+    } else {
+      setBadge("gate","fail","rejected");
+      setResult("gate","Wrong code (attempt " + gateAttempts + "). " + (code ? "" : "Empty code counts as wrong, nice try. ") + "Shake + error, no navigation.","bad");
+      setStage("fail","Wrong developer code.","bad");
+      log("Code gate: wrong code rejected (attempt " + gateAttempts + ")","err");
+      restart(form, "shake");
+      input.select();
+    }
+  });
+
+  $("#risksBtn").addEventListener("click", function(){
+    setBadge("risks","info","navigating");
+    setResult("risks","Live link — heading to /main.html.");
+    log("Risks button clicked — navigating to /main.html","run");
+  });
+
+  /* ---------- wiring ---------- */
+  var tests = {
+    lockPulse: testLockPulse,
+    lockUnlock: testLockUnlock,
+    lockRelock: testLockRelock,
+    stepsWaiting: stepsState("waiting","waiting"),
+    stepsScanning: stepsState("scanning","scanning"),
+    stepsVerified: stepsState("verified","verified"),
+    stepsFailed: stepsState("failed","failed"),
+    scanReal: testScanReal,
+    scanSimOk: testScanSimOk,
+    scanSimFail: testScanSimFail,
+    countdownPreview: function(){ return runCountdown(false); },
+    countdownRedirect: function(){ return runCountdown(true); },
+    introPreview: testIntro,
+    fullSafe: function(){ return testFull(false); },
+    fullRedirect: function(){ return testFull(true); },
+    shineReplay: testShine,
+    barIndeterminate: testBarIndeterminate
+  };
+
+  $$("[data-run]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var fn = tests[btn.getAttribute("data-run")];
+      if (fn) fn();
+      if (window.innerWidth <= 880){
+        $("#stage").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      }
+    });
+  });
+
+  $("#resetStage").addEventListener("click", function(){
+    resetStage();
+    $$("[data-badge]").forEach(function(b){ b.className = "badge"; b.textContent = "idle"; });
+    $$("[data-result]").forEach(function(r){ r.textContent = ""; r.className = "result"; });
+    log("Stage and badges reset");
+  });
+  $("#stopAll").addEventListener("click", function(){
+    stopEverything();
+    lockWrap.classList.remove("pulsing");
+    bar.classList.remove("indeterminate"); dots.classList.remove("play");
+    setStage("stopped","Everything stopped. Stage left as-is — Reset to clean up.","warn");
+    log("Stop everything pressed","err");
+  });
+  $("#clearLog").addEventListener("click", function(){
+    logEl.innerHTML = '<li class="log-empty">Log cleared.</li>';
+  });
+
+  var runningAll = false;
+  $("#runAll").addEventListener("click", function(){
+    if (runningAll) return;
+    runningAll = true;
+    var btn = $("#runAll"); btn.disabled = true; btn.textContent = "Running safe tests…";
+    resetStage();
+    log("Run all safe tests started (redirect tests excluded)","run");
+    var queue = [
+      testShine, testLockPulse, testLockUnlock,
+      stepsState("waiting","waiting"), stepsState("scanning","scanning"),
+      stepsState("verified","verified"), stepsState("failed","failed"),
+      testScanSimFail, testScanSimOk,
+      function(){ return runCountdown(false); },
+      testIntro,
+      function(){ return testFull(false); }
+    ];
+    var chain = Promise.resolve();
+    queue.forEach(function(fn){
+      chain = chain.then(fn).then(function(){ return wait(350); });
+    });
+    chain.then(function(){
+      runningAll = false; btn.disabled = false; btn.innerHTML = "&#9654; Run all safe tests";
+      setStage("pass","All safe tests finished. Real scan and redirect tests are manual, on purpose.","good");
+      log("Run all safe tests: DONE","ok");
+    });
+  });
+
+  /* ambient start state, like the real waiting screen */
+  lockWrap.classList.add("pulsing");
+  dots.classList.add("play");
+  restart(shine, "play");
+  if (reduced) log("Reduced motion detected: ambient animation toned down, tests still run");
+})();
+</script>
+</body>
+</html>
