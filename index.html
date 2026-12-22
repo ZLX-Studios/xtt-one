@@ -1,237 +1,864 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101116">
-  <title>About XTTCHAT</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #101116;
-      --surface: #191b23;
-      --surface-2: #20232d;
-      --text: #f4f5f8;
-      --muted: #a7abba;
-      --accent: #9b8cff;
-      --border: rgba(255,255,255,.09);
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(ellipse at 50% -15%, rgba(128,108,255,.17), transparent 48%),
-        var(--bg);
-      color: var(--text);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      line-height: 1.65;
-    }
-    a { color: inherit; text-decoration: none; }
-    .topbar {
-      width: min(1120px, calc(100% - 40px));
-      margin: 0 auto;
-      min-height: 82px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 11px;
-      font-size: 1.18rem;
-      font-weight: 750;
-      letter-spacing: -.04em;
-    }
-    .brand-mark {
-      width: 35px; height: 35px;
-      display: grid; place-items: center;
-      border-radius: 12px;
-      background: linear-gradient(145deg, #a99cff, #7562e8);
-      color: #11111a;
-      font-weight: 900;
-      letter-spacing: -.08em;
-    }
-    nav { display: flex; align-items: center; gap: 10px; }
-    nav a {
-      color: var(--muted);
-      padding: 9px 13px;
-      border-radius: 11px;
-      font-size: .92rem;
-      transition: background .2s, color .2s;
-    }
-    nav a:hover { background: var(--surface-2); color: var(--text); }
-    nav .login {
-      color: #11111a;
-      background: #f4f2ff;
-      font-weight: 700;
-      padding-inline: 16px;
-    }
-    nav .login:hover { background: #dcd5ff; color: #11111a; }
-    main { width: min(960px, calc(100% - 40px)); margin: 0 auto; }
-    .hero {
-      text-align: center;
-      padding: clamp(75px, 12vw, 130px) 0 78px;
-    }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border: 1px solid var(--border);
-      background: rgba(255,255,255,.035);
-      border-radius: 999px;
-      color: #c9c1ff;
-      font-size: .82rem;
-      font-weight: 650;
-      letter-spacing: .02em;
-    }
-    .eyebrow span {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: #9b8cff; box-shadow: 0 0 12px #9b8cff;
-    }
-    h1 {
-      margin: 24px auto 18px;
-      max-width: 760px;
-      font-size: clamp(2.7rem, 7vw, 5.2rem);
-      line-height: 1.04;
-      letter-spacing: -.065em;
-    }
-    .hero p {
-      max-width: 650px;
-      margin: 0 auto;
-      color: var(--muted);
-      font-size: clamp(1rem, 2vw, 1.16rem);
-    }
-    .actions {
-      display: flex; justify-content: center; flex-wrap: wrap;
-      gap: 12px; margin-top: 30px;
-    }
-    .button {
-      display: inline-flex; align-items: center; justify-content: center;
-      min-height: 48px; padding: 0 20px; border-radius: 14px;
-      background: #f4f2ff; color: #11111a; font-weight: 750;
-      transition: transform .2s, background .2s;
-    }
-    .button:hover { transform: translateY(-2px); background: #dcd5ff; }
-    .button.secondary {
-      color: var(--text); background: var(--surface-2);
-      border: 1px solid var(--border);
-    }
-    .button.secondary:hover { background: #2a2d39; }
-    section { padding: 32px 0 72px; }
-    .section-heading { max-width: 650px; margin-bottom: 25px; }
-    .section-heading h2 {
-      margin: 0 0 8px; font-size: clamp(1.7rem, 4vw, 2.35rem);
-      letter-spacing: -.045em; line-height: 1.2;
-    }
-    .section-heading p { margin: 0; color: var(--muted); }
-    .grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
-    }
-    .feature {
-      padding: 23px; border-radius: 20px;
-      background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
-      border: 1px solid var(--border);
-    }
-    .feature-icon {
-      width: 40px; height: 40px; display: grid; place-items: center;
-      border-radius: 13px; background: rgba(155,140,255,.13);
-      color: #c5bbff; font-size: 1.15rem; margin-bottom: 17px;
-    }
-    .feature h3 { margin: 0 0 7px; font-size: 1.06rem; }
-    .feature p { margin: 0; color: var(--muted); font-size: .94rem; }
-    .about-panel {
-      padding: clamp(24px, 5vw, 38px);
-      border: 1px solid var(--border); border-radius: 23px;
-      background: var(--surface);
-    }
-    .about-panel p { margin: 0; color: var(--muted); }
-    .about-panel p + p { margin-top: 13px; }
-    footer {
-      border-top: 1px solid var(--border);
-      margin-top: 25px; padding: 26px 20px 34px;
-      color: #85899a; text-align: center; font-size: .85rem;
-    }
-    footer strong { color: #c7c9d2; }
-    @media (max-width: 720px) {
-      .topbar { width: min(100% - 28px, 1120px); min-height: 72px; }
-      nav { gap: 2px; }
-      nav a { padding: 8px 9px; font-size: .84rem; }
-      .grid { grid-template-columns: 1fr; }
-      .hero { padding-top: 76px; }
-    }
-    @media (max-width: 430px) {
-      .brand { font-size: 1rem; gap: 8px; }
-      .brand-mark { width: 32px; height: 32px; }
-      nav a { padding: 7px; font-size: .78rem; }
-      nav .login { padding-inline: 10px; }
-    }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="https://chat.xtt.one" aria-label="XTTCHAT home">
-      <span>XTTCHAT</span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="https://chat.xtt.one">Home</a>
-      <a class="login" href="https://xttchat.base44.app/login">Log in / Sign up</a>
-    </nav>
-  </header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="xtt.one is currently waiting for its HTTPS certificate." />
+    <link rel="icon" href="data:," />
+    <title>xtt.one — Waiting for HTTPS</title>
+    <style>
+      * { box-sizing: border-box; }
 
-  <main>
-    <div class="hero">
-      <div class="eyebrow"><span></span> A simpler way to stay connected</div>
-      <h1>Communication,<br>made simple.</h1>
-      <p>XTTCHAT is a place to connect, join servers, and keep conversations in one place. No paid tiers. Just messaging.</p>
-      <div class="actions">
-        <a class="button" href="https://chat.xtt.one">Open XTTCHAT</a>
-        <a class="button secondary" href="https://xttchat.base44.app/login">Log in or create an account</a>
-      </div>
+      html, body { height: 100%; }
+
+      body {
+        margin: 0;
+        background: #000;
+        color: #f5f5f5;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+
+      .frame {
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        padding: clamp(20px, 4vw, 40px);
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        letter-spacing: 0.14em;
+      }
+
+      .brand { font-weight: 700; color: #fff; }
+      .domain { color: #8a8a8a; letter-spacing: 0.04em; }
+
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 48px 0;
+      }
+
+      .lock {
+        width: 72px;
+        height: 72px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #2b2b2b;
+        border-radius: 50%;
+        margin-bottom: 32px;
+        animation: pulse 2.4s ease-in-out infinite;
+        transition: border-color 0.5s ease, box-shadow 0.5s ease;
+      }
+
+      .lock svg { width: 30px; height: 30px; stroke: #fff; overflow: visible; }
+
+      .lock .shackle {
+        transform-origin: 16px 11px;
+        transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .lock.unlocked {
+        animation: none;
+        border-color: #4ade80;
+        box-shadow: 0 0 0 10px rgba(74, 222, 128, 0.07), 0 0 42px rgba(74, 222, 128, 0.22);
+      }
+
+      .lock.unlocked .shackle { transform: rotate(-32deg); }
+      .lock.unlocked svg { stroke: #4ade80; }
+      .lock.unlocked .keyhole { fill: #4ade80; }
+
+      @keyframes pulse {
+        0%, 100% { border-color: #2b2b2b; box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+        50% { border-color: #555; box-shadow: 0 0 0 10px rgba(255,255,255,0.04); }
+      }
+
+      .status {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        color: #9a9a9a;
+        margin: 0 0 18px;
+      }
+
+      .status .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f5c542;
+        margin-right: 10px;
+        vertical-align: 1px;
+        animation: blink 1.6s ease-in-out infinite;
+      }
+
+      .status.active { color: #4ade80; }
+      .status.active .dot { background: #4ade80; animation: none; }
+
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.25; }
+      }
+
+      h1 {
+        margin: 0;
+        max-width: 16ch;
+        font-size: clamp(34px, 7vw, 64px);
+        line-height: 1.05;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+        background: linear-gradient(100deg, #fff 42%, #8f8f8f 50%, #fff 58%);
+        background-size: 220% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+        animation: shine 4.5s ease-in-out infinite;
+      }
+
+      @keyframes shine {
+        0% { background-position: 120% 0; }
+        55%, 100% { background-position: -120% 0; }
+      }
+
+      .message {
+        margin: 22px 0 0;
+        max-width: 46ch;
+        font-size: clamp(15px, 2.4vw, 18px);
+        line-height: 1.6;
+        color: #b8b8b8;
+        text-wrap: balance;
+      }
+
+      .checks {
+        margin: 38px 0 0;
+        padding: 0;
+        list-style: none;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 2.1;
+        color: #8a8a8a;
+        text-align: left;
+      }
+
+      .checks li { transition: color 0.4s ease; }
+      .checks .done { color: #d9d9d9; }
+      .checks .done::before { content: "✓  "; color: #4ade80; }
+      .checks .pending { color: #f5c542; }
+      .checks .pending::before { content: "…  "; }
+      .checks .locked::before { content: "✕  "; color: #555; }
+
+      .scanline {
+        margin: 26px 0 0;
+        min-height: 1.4em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        color: #666;
+      }
+
+      .scanline .scanning { color: #9a9a9a; }
+
+      .nextline {
+        margin: 6px 0 0;
+        min-height: 1.4em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        letter-spacing: 0.06em;
+        color: #555;
+      }
+
+      .risks {
+        margin-top: 20px;
+        font-size: 13px;
+        color: #8a8a8a;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-color: #3a3a3a;
+        transition: color 0.15s ease;
+      }
+
+      .risks:hover { color: #fff; }
+      .risks:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+      .dev-toggle {
+        margin-top: 28px;
+        min-height: 36px;
+        padding: 0 14px;
+        border-color: #1e1e1e;
+        background: transparent;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.18em;
+        color: #555;
+      }
+
+      .dev-toggle:hover { color: #bbb; border-color: #333; background: transparent; }
+
+      .dev-form {
+        margin-top: 14px;
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .dev-form[hidden] { display: none; }
+
+      .dev-form input {
+        min-height: 44px;
+        width: 170px;
+        padding: 0 14px;
+        border: 1px solid #2b2b2b;
+        border-radius: 999px;
+        background: #050505;
+        color: #fff;
+        font: inherit;
+        font-size: 14px;
+        text-align: center;
+        letter-spacing: 0.08em;
+      }
+
+      .dev-form input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      .dev-form button { margin-top: 0; min-height: 44px; padding: 0 20px; font-size: 13.5px; }
+
+      .dev-error {
+        margin: 8px 0 0;
+        min-height: 1.2em;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        color: #f87171;
+      }
+
+      .dev-form.shake { animation: shake 0.35s ease; }
+
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        75% { transform: translateX(6px); }
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+
+      button {
+        margin-top: 34px;
+        min-height: 48px;
+        padding: 0 28px;
+        border: 1px solid #3a3a3a;
+        border-radius: 999px;
+        background: #0a0a0a;
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+      }
+
+      button:hover { border-color: #777; background: #141414; }
+      button:active { background: #1c1c1c; }
+      button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+      button:disabled { opacity: 0.45; cursor: default; }
+
+      footer {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #555;
+      }
+
+      /* ---------- countdown + intro overlays ---------- */
+
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: #000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: clamp(20px, 4vw, 40px);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+
+      .overlay[hidden] { display: none; }
+
+      .overlay-kicker {
+        margin: 0 0 34px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.3em;
+        color: #4ade80;
+      }
+
+      .ring-wrap {
+        position: relative;
+        width: min(62vw, 280px);
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+
+      .ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+
+      .ring circle { fill: none; stroke-width: 3; }
+      .ring-track { stroke: #1e1e1e; }
+
+      .ring-progress {
+        stroke: #fff;
+        stroke-linecap: round;
+        stroke-dasharray: 553;
+        stroke-dashoffset: 0;
+        filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.45));
+      }
+
+      .ring-progress.draining { animation: drain 0.95s linear forwards; }
+
+      @keyframes drain {
+        from { stroke-dashoffset: 0; }
+        to { stroke-dashoffset: 553; }
+      }
+
+      .count-num {
+        font-size: clamp(96px, 26vw, 150px);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: #fff;
+        text-shadow: 0 0 44px rgba(255, 255, 255, 0.35);
+      }
+
+      .count-num.tick { animation: tick 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+      @keyframes tick {
+        0% { transform: scale(1.45); opacity: 0; filter: blur(10px); }
+        22% { transform: scale(1); opacity: 1; filter: blur(0); }
+        78% { transform: scale(0.985); opacity: 1; }
+        100% { transform: scale(0.92); opacity: 0; filter: blur(6px); }
+      }
+
+      .overlay-sub {
+        margin: 34px 0 0;
+        font-size: 16px;
+        color: #b8b8b8;
+      }
+
+      .overlay-sub strong { color: #fff; }
+
+      .cancel {
+        margin-top: 26px;
+        min-height: 44px;
+        padding: 0 22px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #9a9a9a;
+        border-color: #262626;
+        background: transparent;
+      }
+
+      .cancel:hover { color: #fff; }
+
+      /* intro splash */
+
+      .intro-logo {
+        display: flex;
+        gap: 0.06em;
+        font-size: clamp(84px, 24vw, 190px);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: #fff;
+      }
+
+      .intro-logo span {
+        display: inline-block;
+        opacity: 0;
+      }
+
+      .intro.play .intro-logo span { animation: letter-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .intro.play .intro-logo span:nth-child(2) { animation-delay: 0.12s; }
+      .intro.play .intro-logo span:nth-child(3) { animation-delay: 0.24s; }
+
+      @keyframes letter-in {
+        0% { opacity: 0; transform: translateY(46px) scale(1.25); filter: blur(14px); }
+        55% { opacity: 1; filter: blur(0); }
+        100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      }
+
+      .intro-line {
+        width: min(56vw, 340px);
+        height: 2px;
+        margin-top: 30px;
+        background: linear-gradient(90deg, transparent, #fff, transparent);
+        transform: scaleX(0);
+      }
+
+      .intro.play .intro-line { animation: line-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards; }
+
+      @keyframes line-sweep {
+        from { transform: scaleX(0); opacity: 0; }
+        to { transform: scaleX(1); opacity: 1; }
+      }
+
+      .intro-domain {
+        margin: 22px 0 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        letter-spacing: 0.42em;
+        color: #8a8a8a;
+        opacity: 0;
+      }
+
+      .intro.play .intro-domain { animation: domain-in 0.7s ease 0.6s forwards; }
+
+      @keyframes domain-in {
+        from { opacity: 0; letter-spacing: 0.9em; }
+        to { opacity: 1; letter-spacing: 0.42em; }
+      }
+
+      .intro.play { animation: intro-out 1.3s ease forwards; }
+
+      @keyframes intro-out {
+        0%, 78% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .lock, .status .dot, h1 { animation: none; }
+        h1 {
+          background: none;
+          -webkit-text-fill-color: #fff;
+          color: #fff;
+        }
+        .count-num.tick, .ring-progress.draining, .dev-form.shake,
+        .intro.play, .intro.play .intro-logo span,
+        .intro.play .intro-line, .intro.play .intro-domain { animation: none; }
+        .intro-logo span, .intro-domain { opacity: 1; }
+        .intro-line { transform: scaleX(1); }
+        .lock .shackle { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <header>
+        <span class="brand">XTT</span>
+        <span class="domain">xtt.one</span>
+      </header>
+
+      <main>
+        <div class="lock" id="lock" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <circle class="keyhole" cx="12" cy="16" r="1.4" fill="#fff" stroke="none"></circle>
+          </svg>
+        </div>
+
+        <p class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">HTTPS PENDING</span></p>
+
+        <h1 id="headline">Waiting for our HTTPS certificate</h1>
+
+        <p class="message" id="message">
+          We are currently waiting to get an HTTPS certificate for xtt.one.
+          Press Check now to scan, or this page will check on its own every
+          6 minutes — the moment the certificate is live, it will take you
+          straight to the site.
+        </p>
+
+        <ul class="checks">
+          <li class="done" id="stepDns">DNS connected</li>
+          <li class="pending" id="stepCert">HTTPS certificate issuing</li>
+          <li class="locked" id="stepSecure">Secure connection not active yet</li>
+        </ul>
+
+        <p class="scanline" id="scanline" aria-live="polite">Not checked yet</p>
+        <p class="nextline" id="nextline"></p>
+
+        <button type="button" id="actionBtn">Check now</button>
+
+        <a class="risks" href="/main.html">I understand the risks, take me to the site</a>
+
+        <button type="button" class="dev-toggle" id="devToggle" aria-expanded="false" aria-controls="devForm">DEVELOPER</button>
+
+        <form class="dev-form" id="devForm" hidden>
+          <label class="sr-only" for="devCode">Developer code</label>
+          <input id="devCode" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter code" />
+          <button type="submit">Enter</button>
+        </form>
+        <p class="dev-error" id="devError" role="alert"></p>
+      </main>
+
+      <footer>
+        <span>XTT</span>
+        <span>xtt.one</span>
+      </footer>
     </div>
 
-    <section>
-      <div class="section-heading">
-        <h2>What you can do</h2>
-        <p>The essentials for bringing your conversations together.</p>
+    <div class="overlay" id="countdown" hidden>
+      <p class="overlay-kicker">SECURE CONNECTION VERIFIED</p>
+      <div class="ring-wrap" aria-hidden="true">
+        <svg class="ring" viewBox="0 0 200 200">
+          <circle class="ring-track" cx="100" cy="100" r="88"></circle>
+          <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="88"></circle>
+        </svg>
+        <div class="count-num" id="countNum">3</div>
       </div>
-      <div class="grid">
-        <article class="feature">
-          <div class="feature-icon" aria-hidden="true">✉</div>
-          <h3>Messaging</h3>
-          <p>Keep up with conversations and read messages in the servers you belong to.</p>
-        </article>
-        <article class="feature">
-          <div class="feature-icon" aria-hidden="true">◎</div>
-          <h3>Servers</h3>
-          <p>See your server memberships and access the communities you have joined.</p>
-        </article>
-        <article class="feature">
-          <div class="feature-icon" aria-hidden="true">⚙</div>
-          <h3>Your preferences</h3>
-          <p>Use an account to sign in and keep your preferences associated with you.</p>
-        </article>
-      </div>
-    </section>
+      <p class="overlay-sub" role="status" id="countdownText">Taking you to <strong>xtt.one</strong> in 3…</p>
+      <button type="button" class="cancel" id="cancelBtn">Stay on this page</button>
+    </div>
 
-    <section>
-      <div class="section-heading">
-        <h2>About the project</h2>
-      </div>
-      <div class="about-panel">
-        <p>XTTCHAT is a free messaging project built around keeping communication straightforward and accessible.</p>
-        <p>There are no paid subscription tiers. The focus is on the core experience: your account, your servers, and your conversations.</p>
-      </div>
-    </section>
-  </main>
+    <div class="overlay intro" id="intro" hidden aria-hidden="true">
+      <div class="intro-logo"><span>X</span><span>T</span><span>T</span></div>
+      <div class="intro-line"></div>
+      <p class="intro-domain">XTT.ONE</p>
+    </div>
 
-  <footer>
-    <strong>XTTCHAT</strong> · A project by XTT<br>
-    <span>Sorry! We couldn’t get the XTTCHAT logo to render, so we used text.</span>
-  </footer>
-</body>
+    <script>
+      (function () {
+        var TARGET = 'https://xtt.one/';
+        // This waiting screen is the main page; the site itself lives at
+        // /main.html, so every redirect goes there to avoid loops.
+        var SITE_URL = 'https://xtt.one/main.html';
+        // Hash marks "we already redirected once" so that if the main page
+        // itself is missing we never bounce in a loop.
+        var REDIRECT_URL = SITE_URL + '#xtt-secure';
+        var DEV_URL = '/developer/data/internal/resources/viewer';
+        var DEV_CODE = 'xtt57';
+        // Automatic checks run every 6 minutes; otherwise a check only
+        // happens when the visitor presses the button.
+        var AUTO_CHECK_MS = 6 * 60 * 1000;
+        var WAITING_MESSAGE =
+          'We are currently waiting to get an HTTPS certificate for xtt.one. ' +
+          'Press Check now to scan, or this page will check on its own every ' +
+          '6 minutes — the moment the certificate is live, it will take you ' +
+          'straight to the site.';
+        var PROBE_TIMEOUT_MS = 6000;
+        var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var TICK_MS = reducedMotion ? 700 : 950;
+        var INTRO_MS = reducedMotion ? 450 : 1300;
+
+        var host = window.location.hostname;
+        var onXtt = host === 'xtt.one' || host === 'www.xtt.one';
+        // If this page itself arrived over HTTPS on xtt.one, the certificate
+        // is by definition present and the connection already secure.
+        var onSecureXtt = onXtt && window.location.protocol === 'https:';
+        var alreadyRedirected =
+          onSecureXtt &&
+          ((window.location.hash.indexOf('xtt-secure') !== -1 &&
+            (window.location.pathname === '/' ||
+              window.location.pathname === '/index.html' ||
+              window.location.pathname === '/main.html')) ||
+            // Served at /main.html itself means the real main page is
+            // missing and this screen is the fallback — never loop.
+            window.location.pathname === '/main.html');
+
+        var lockEl = document.getElementById('lock');
+        var statusEl = document.getElementById('status');
+        var statusText = document.getElementById('statusText');
+        var headline = document.getElementById('headline');
+        var message = document.getElementById('message');
+        var stepCert = document.getElementById('stepCert');
+        var stepSecure = document.getElementById('stepSecure');
+        var scanline = document.getElementById('scanline');
+        var nextline = document.getElementById('nextline');
+        var actionBtn = document.getElementById('actionBtn');
+        var countdownEl = document.getElementById('countdown');
+        var countNum = document.getElementById('countNum');
+        var countdownText = document.getElementById('countdownText');
+        var ringProgress = document.getElementById('ringProgress');
+        var cancelBtn = document.getElementById('cancelBtn');
+        var introEl = document.getElementById('intro');
+        var devToggle = document.getElementById('devToggle');
+        var devForm = document.getElementById('devForm');
+        var devCode = document.getElementById('devCode');
+        var devError = document.getElementById('devError');
+
+        var attempts = 0;
+        var scanning = false;
+        var finished = false;
+        var retryTimer = null;
+        var sequenceTimer = null;
+        var nextCheckAt = null;
+        var tickInterval = null;
+
+        function setStep(el, cls, text) {
+          el.className = cls;
+          el.textContent = text;
+        }
+
+        function timeNow() {
+          var d = new Date();
+          function pad(n) { return (n < 10 ? '0' : '') + n; }
+          return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+        }
+
+        // The real check: try to open an HTTPS connection to xtt.one.
+        // A resolved fetch (even an opaque no-cors one) means the TLS
+        // handshake succeeded and the certificate is valid. A rejection
+        // means no usable certificate yet (or the site is unreachable).
+        function probe() {
+          if (typeof fetch !== 'function') return Promise.resolve(false);
+          var controller = typeof AbortController === 'function' ? new AbortController() : null;
+          var timer = null;
+          if (controller) {
+            timer = setTimeout(function () { controller.abort(); }, PROBE_TIMEOUT_MS);
+          }
+          var options = { mode: 'no-cors', cache: 'no-store' };
+          if (controller) options.signal = controller.signal;
+          return fetch(TARGET + '?https-probe=' + Date.now(), options)
+            .then(function () {
+              if (timer) clearTimeout(timer);
+              return true;
+            })
+            .catch(function () {
+              if (timer) clearTimeout(timer);
+              return false;
+            });
+        }
+
+        function formatCountdown(ms) {
+          var total = Math.max(0, Math.ceil(ms / 1000));
+          var m = Math.floor(total / 60);
+          var sec = total % 60;
+          return m + ':' + (sec < 10 ? '0' : '') + sec;
+        }
+
+        function renderNextCheck() {
+          if (finished || scanning || !nextCheckAt) return;
+          nextline.textContent =
+            'Next automatic check in ' + formatCountdown(nextCheckAt - Date.now());
+        }
+
+        function scheduleAutoCheck() {
+          clearTimeout(retryTimer);
+          clearInterval(tickInterval);
+          nextCheckAt = Date.now() + AUTO_CHECK_MS;
+          retryTimer = setTimeout(scan, AUTO_CHECK_MS);
+          renderNextCheck();
+          tickInterval = setInterval(renderNextCheck, 1000);
+        }
+
+        function stopAutoCheck() {
+          clearTimeout(retryTimer);
+          clearInterval(tickInterval);
+          nextCheckAt = null;
+          nextline.textContent = '';
+        }
+
+        function scan() {
+          if (scanning || finished) return;
+          scanning = true;
+          attempts += 1;
+          stopAutoCheck();
+          actionBtn.disabled = true;
+          scanline.innerHTML =
+            '<span class="scanning">Scanning https://xtt.one …</span> attempt ' + attempts;
+          probe().then(function (certLive) {
+            scanning = false;
+            actionBtn.disabled = false;
+            if (finished) return;
+            if (certLive || onSecureXtt) {
+              certificateFound();
+            } else {
+              scanline.textContent =
+                'No certificate yet · attempt ' + attempts +
+                ' · last checked ' + timeNow();
+              scheduleAutoCheck();
+            }
+          });
+        }
+
+        function certificateFound() {
+          stopAutoCheck();
+          setStep(stepCert, 'done', 'HTTPS certificate issued');
+          setStep(stepSecure, 'pending', 'Verifying secure connection…');
+          statusText.textContent = 'VERIFYING SECURE CONNECTION';
+          headline.textContent = 'Certificate found';
+          message.textContent =
+            'The HTTPS certificate for xtt.one is live. One last check ' +
+            'that the secure connection holds, then you are in.';
+          scanline.textContent = 'Certificate detected · verifying https://xtt.one …';
+          actionBtn.disabled = true;
+
+          // Second, confirmatory probe before declaring victory. Arriving
+          // over HTTPS already proves it, so skip the extra probe then.
+          setTimeout(function () {
+            if (onSecureXtt) {
+              verified();
+              return;
+            }
+            probe().then(function (secure) {
+              if (secure || onSecureXtt) {
+                verified();
+              } else {
+                // Flaky — fall back to honest waiting and keep scanning.
+                setStep(stepCert, 'pending', 'HTTPS certificate issuing');
+                setStep(stepSecure, 'locked', 'Secure connection not active yet');
+                statusText.textContent = 'HTTPS PENDING';
+                headline.textContent = 'Waiting for our HTTPS certificate';
+                message.textContent = WAITING_MESSAGE;
+                scanline.textContent =
+                  'Connection did not hold · last checked ' + timeNow();
+                actionBtn.disabled = false;
+                scheduleAutoCheck();
+              }
+            });
+          }, 650);
+        }
+
+        function verified() {
+          finished = true;
+          stopAutoCheck();
+          setStep(stepSecure, 'done', 'Secure connection active');
+          statusEl.classList.add('active');
+          statusText.textContent = 'HTTPS ACTIVE';
+          headline.textContent = 'Secure connection verified';
+          message.textContent =
+            'Everything checks out — xtt.one is now served over HTTPS. ' +
+            'Hold on tight, taking you there now.';
+          scanline.textContent = 'Verified at ' + timeNow() + ' · https://xtt.one is secure';
+          lockEl.classList.add('unlocked');
+          actionBtn.disabled = false;
+          actionBtn.textContent = 'Go to xtt.one';
+          sequenceTimer = setTimeout(startCountdown, reducedMotion ? 500 : 1100);
+        }
+
+        function restartAnimation(el, cls) {
+          el.classList.remove(cls);
+          void el.offsetWidth; // reflow so the animation restarts
+          el.classList.add(cls);
+        }
+
+        function startCountdown() {
+          countdownEl.hidden = false;
+          cancelBtn.focus();
+          tick(3);
+        }
+
+        function tick(n) {
+          countNum.textContent = n;
+          countdownText.innerHTML = 'Taking you to <strong>xtt.one</strong> in ' + n + '…';
+          restartAnimation(countNum, 'tick');
+          restartAnimation(ringProgress, 'draining');
+          sequenceTimer = setTimeout(function () {
+            if (n > 1) {
+              tick(n - 1);
+            } else {
+              playIntro();
+            }
+          }, TICK_MS);
+        }
+
+        function playIntro() {
+          countdownEl.hidden = true;
+          introEl.hidden = false;
+          restartAnimation(introEl, 'play');
+          sequenceTimer = setTimeout(function () {
+            window.location.replace(REDIRECT_URL);
+          }, INTRO_MS);
+        }
+
+        cancelBtn.addEventListener('click', function () {
+          clearTimeout(sequenceTimer);
+          countdownEl.hidden = true;
+          introEl.hidden = true;
+          introEl.classList.remove('play');
+          message.textContent =
+            'Everything checks out — xtt.one is now served over HTTPS. ' +
+            'Head over whenever you are ready.';
+          actionBtn.focus();
+        });
+
+        actionBtn.addEventListener('click', function () {
+          if (finished || alreadyRedirected) {
+            window.location.href = SITE_URL;
+            return;
+          }
+          scan();
+        });
+
+        devToggle.addEventListener('click', function () {
+          var open = devForm.hidden;
+          devForm.hidden = !open;
+          devToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          devError.textContent = '';
+          if (open) devCode.focus();
+        });
+
+        devForm.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (devCode.value.trim().toLowerCase() === DEV_CODE) {
+            devError.textContent = '';
+            window.location.href = DEV_URL;
+          } else {
+            devError.textContent = 'Incorrect code.';
+            devCode.select();
+            devForm.classList.remove('shake');
+            void devForm.offsetWidth;
+            devForm.classList.add('shake');
+          }
+        });
+
+        if (alreadyRedirected) {
+          // We already sent the visitor to the main page once and landed
+          // back here, so the certificate is fine but the main page is
+          // not being served. Say so instead of redirecting forever.
+          finished = true;
+          setStep(stepCert, 'done', 'HTTPS certificate issued');
+          setStep(stepSecure, 'done', 'Secure connection active');
+          statusEl.classList.add('active');
+          statusText.textContent = 'HTTPS ACTIVE';
+          headline.textContent = 'Certificate ready';
+          message.textContent =
+            'The HTTPS certificate is live and this connection is secure, ' +
+            'but the main page did not load. Give it a moment and try again.';
+          scanline.textContent = 'Secure connection verified · main page not served yet';
+          lockEl.classList.add('unlocked');
+          actionBtn.textContent = 'Try xtt.one again';
+        } else if (onSecureXtt) {
+          // Arriving here over HTTPS proves the certificate is live.
+          certificateFound();
+        } else {
+          // No scan on load: check only on button press, or automatically
+          // every 6 minutes.
+          scanline.textContent = 'Not checked yet · press Check now to scan';
+          scheduleAutoCheck();
+        }
+      })();
+    </script>
+  </body>
 </html>
