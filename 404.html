@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="xtt.one is currently waiting for its HTTPS certificate." />
+    <meta name="description" content="Developer testing tool: slow HTTPS verifier for xtt.one at /developer/tools/https verifier." />
     <link rel="icon" href="data:," />
-    <title>xtt.one — Waiting for HTTPS</title>
+    <title>XTT HTTPS Verifier — Developer Testing Tool</title>
     <style>
       * { box-sizing: border-box; }
 
@@ -59,7 +59,7 @@
         border: 1px solid #2b2b2b;
         border-radius: 50%;
         margin-bottom: 32px;
-        animation: pulse 2.4s ease-in-out infinite;
+        animation: pulse 4.8s ease-in-out infinite;
         transition: border-color 0.5s ease, box-shadow 0.5s ease;
       }
 
@@ -67,7 +67,7 @@
 
       .lock .shackle {
         transform-origin: 16px 11px;
-        transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+        transition: transform 1.6s cubic-bezier(0.34, 1.56, 0.64, 1);
       }
 
       .lock.unlocked {
@@ -101,7 +101,7 @@
         background: #f5c542;
         margin-right: 10px;
         vertical-align: 1px;
-        animation: blink 1.6s ease-in-out infinite;
+        animation: blink 3.2s ease-in-out infinite;
       }
 
       .status.active { color: #4ade80; }
@@ -126,12 +126,34 @@
         background-clip: text;
         -webkit-text-fill-color: transparent;
         color: transparent;
-        animation: shine 4.5s ease-in-out infinite;
+        animation: shine 9s ease-in-out infinite;
       }
 
       @keyframes shine {
         0% { background-position: 120% 0; }
         55%, 100% { background-position: -120% 0; }
+      }
+
+      .test-badge {
+        margin: 0 0 20px;
+        padding: 7px 14px;
+        border: 1px solid #3b2d63;
+        border-radius: 999px;
+        background: rgba(124, 58, 237, 0.12);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 10.5px;
+        letter-spacing: 0.22em;
+        color: #c4b5fd;
+      }
+
+      .timing {
+        margin: 14px 0 0;
+        max-width: 52ch;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.7;
+        letter-spacing: 0.04em;
+        color: #666;
       }
 
       .message {
@@ -154,7 +176,7 @@
         text-align: left;
       }
 
-      .checks li { transition: color 0.4s ease; }
+      .checks li { transition: color 1.2s ease; }
       .checks .done { color: #d9d9d9; }
       .checks .done::before { content: "✓  "; color: #4ade80; }
       .checks .pending { color: #f5c542; }
@@ -330,7 +352,7 @@
       }
 
       .cinema.playing .cine-watermark {
-        animation: kenburns 9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: kenburns 18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
 
       @keyframes kenburns {
@@ -349,7 +371,7 @@
         pointer-events: none;
       }
 
-      .cine-glow.beat { animation: glow-beat 1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .cine-glow.beat { animation: glow-beat 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
       @keyframes glow-beat {
         0% { opacity: 1; transform: scale(1.06); }
@@ -377,7 +399,7 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
         opacity: 0.07;
         pointer-events: none;
-        animation: grain-shift 0.9s steps(4) infinite;
+        animation: grain-shift 1.8s steps(4) infinite;
       }
 
       @keyframes grain-shift {
@@ -405,7 +427,7 @@
         font-size: 11px;
         letter-spacing: 0.24em;
         color: #6b6b6b;
-        transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1);
+        transition: transform 1.8s cubic-bezier(0.76, 0, 0.24, 1);
       }
 
       .cine-bar.top { top: 0; transform: translateY(-101%); border-bottom: 1px solid rgba(167, 139, 250, 0.16); }
@@ -480,7 +502,7 @@
         transform-origin: left;
       }
 
-      .cine-segments i.lit::after { transform: scaleX(1); transition: transform 0.95s linear; }
+      .cine-segments i.lit::after { transform: scaleX(1); transition: transform 2.45s linear; }
       .cine-segments i.done::after { transform: scaleX(1); transition: none; }
 
       /* stage */
@@ -506,7 +528,7 @@
         opacity: 0;
       }
 
-      .cinema.playing .cine-kicker { animation: kicker-in 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards; }
+      .cinema.playing .cine-kicker { animation: kicker-in 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.7s forwards; }
 
       @keyframes kicker-in {
         from { opacity: 0; letter-spacing: 0.95em; filter: blur(6px); }
@@ -531,14 +553,14 @@
         stroke-width: 7;
         stroke-dasharray: 1.5 10.13;
         transform-origin: 50% 50%;
-        animation: ring-spin 46s linear infinite;
+        animation: ring-spin 110s linear infinite;
       }
 
       .ring-ticks.reverse {
         stroke: rgba(255,255,255,0.1);
         stroke-width: 3;
         stroke-dasharray: 1 6.36;
-        animation: ring-spin-rev 70s linear infinite;
+        animation: ring-spin-rev 160s linear infinite;
       }
 
       @keyframes ring-spin { to { transform: rotate(360deg); } }
@@ -566,8 +588,8 @@
         pointer-events: none;
       }
 
-      .pulse-ring.beat { animation: pulse-out 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .pulse-ring.beat.delay { animation-delay: 0.12s; border-color: rgba(255,255,255,0.3); }
+      .pulse-ring.beat { animation: pulse-out 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .pulse-ring.beat.delay { animation-delay: 0.35s; border-color: rgba(255,255,255,0.3); }
 
       @keyframes pulse-out {
         0% { transform: scale(0.72); opacity: 0.85; }
@@ -591,7 +613,7 @@
         user-select: none;
       }
 
-      .count-num.slam { animation: numeral-slam 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .count-num.slam { animation: numeral-slam 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
       @keyframes numeral-slam {
         0% {
@@ -630,8 +652,8 @@
 
       .count-ghost.violet { -webkit-text-stroke: 2px rgba(139, 92, 246, 0.65); }
       .count-ghost.white { -webkit-text-stroke: 2px rgba(255, 255, 255, 0.4); }
-      .count-ghost.slam-v { animation: ghost-v 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      .count-ghost.slam-w { animation: ghost-w 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .count-ghost.slam-v { animation: ghost-v 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .count-ghost.slam-w { animation: ghost-w 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
       @keyframes ghost-v {
         0% { opacity: 0; transform: scale(2.35) translateX(-14px); filter: blur(8px); }
@@ -658,7 +680,7 @@
         mix-blend-mode: screen;
       }
 
-      .flare.sweep { animation: flare-sweep 0.95s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+      .flare.sweep { animation: flare-sweep 2.35s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
 
       @keyframes flare-sweep {
         0% { transform: translateX(-75%); opacity: 0; }
@@ -678,7 +700,7 @@
       }
 
       .cine-sub strong { color: #fff; font-weight: 700; }
-      .cinema.playing .cine-sub { animation: sub-in 1s ease 0.55s forwards; }
+      .cinema.playing .cine-sub { animation: sub-in 2s ease 1.1s forwards; }
 
       @keyframes sub-in {
         from { opacity: 0; transform: translateY(10px); }
@@ -695,7 +717,7 @@
         pointer-events: none;
       }
 
-      .cine-flash.detonate { animation: detonate 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .cine-flash.detonate { animation: detonate 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
       @keyframes detonate {
         0% { opacity: 0; transform: scale(0.35); }
@@ -703,7 +725,7 @@
         100% { opacity: 0; transform: scale(1.9); }
       }
 
-      .count-num.explode { animation: numeral-explode 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .count-num.explode { animation: numeral-explode 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
       @keyframes numeral-explode {
         0% { opacity: 1; transform: scale(1.05); filter: blur(0) brightness(1.6) drop-shadow(0 0 60px rgba(255,255,255,0.9)); }
@@ -729,7 +751,7 @@
 
       .intro-layer.play {
         visibility: visible;
-        animation: intro-zoom 2.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: intro-zoom 6.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
 
       @keyframes intro-zoom {
@@ -763,13 +785,13 @@
 
       .intro-layer.play .intro-logo span {
         animation:
-          letter-in 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-          logo-sweep 1.9s cubic-bezier(0.4, 0, 0.2, 1) 0.55s forwards,
-          logo-bloom 2.2s ease-in-out 0.4s forwards;
+          letter-in 2s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+          logo-sweep 4s cubic-bezier(0.4, 0, 0.2, 1) 1.1s forwards,
+          logo-bloom 4.6s ease-in-out 0.8s forwards;
       }
 
-      .intro-layer.play .intro-logo span:nth-child(2) { animation-delay: 0.13s, 0.68s, 0.53s; }
-      .intro-layer.play .intro-logo span:nth-child(3) { animation-delay: 0.26s, 0.81s, 0.66s; }
+      .intro-layer.play .intro-logo span:nth-child(2) { animation-delay: 0.32s, 1.42s, 1.12s; }
+      .intro-layer.play .intro-logo span:nth-child(3) { animation-delay: 0.64s, 1.74s, 1.44s; }
 
       @keyframes letter-in {
         0% { opacity: 0; transform: translateY(58px) scale(1.3); filter: blur(16px) drop-shadow(0 0 26px rgba(139,92,246,0.35)); }
@@ -797,7 +819,7 @@
         box-shadow: 0 0 18px rgba(167, 139, 250, 0.7);
       }
 
-      .intro-layer.play .intro-line { animation: line-sweep 1s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards; }
+      .intro-layer.play .intro-line { animation: line-sweep 2.2s cubic-bezier(0.16, 1, 0.3, 1) 1.1s forwards; }
 
       @keyframes line-sweep {
         from { transform: scaleX(0); opacity: 0; }
@@ -814,7 +836,7 @@
         opacity: 0;
       }
 
-      .intro-layer.play .intro-domain { animation: domain-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.8s forwards; }
+      .intro-layer.play .intro-domain { animation: domain-in 2s cubic-bezier(0.22, 1, 0.36, 1) 1.8s forwards; }
 
       @keyframes domain-in {
         from { opacity: 0; letter-spacing: 1em; filter: blur(5px); }
@@ -831,14 +853,14 @@
         opacity: 0;
       }
 
-      .intro-layer.play .intro-tagline { animation: tagline-in 0.9s ease 1.15s forwards; }
+      .intro-layer.play .intro-tagline { animation: tagline-in 2s ease 2.6s forwards; }
 
       @keyframes tagline-in {
         from { opacity: 0; transform: translateY(8px); }
         to { opacity: 1; transform: translateY(0); }
       }
 
-      /* fade-to-black curtain for the hand-off to /main.html */
+      /* fade-to-black curtain for the hand-off to / */
       .cine-curtain {
         position: absolute;
         inset: 0;
@@ -848,7 +870,7 @@
         pointer-events: none;
       }
 
-      .cinema.closing .cine-curtain { animation: curtain-in 0.75s ease forwards; }
+      .cinema.closing .cine-curtain { animation: curtain-in 1.7s ease forwards; }
 
       @keyframes curtain-in {
         from { opacity: 0; }
@@ -869,12 +891,12 @@
         .cinema.playing .cine-watermark { animation: none; }
         .cine-bar { transition: none; }
         .cinema.playing .cine-kicker, .cinema.playing .cine-sub { animation: none; opacity: 1; }
-        .count-num.slam { animation: numeral-calm 1s ease forwards; }
+        .count-num.slam { animation: numeral-calm 2.5s ease forwards; }
         .count-ghost.slam-v, .count-ghost.slam-w, .flare.sweep,
         .pulse-ring.beat, .cine-glow.beat { animation: none; opacity: 0; }
-        .cine-flash.detonate { animation: detonate-calm 0.8s ease forwards; }
-        .count-num.explode { animation: numeral-calm 0.5s ease forwards; }
-        .intro-layer.play { animation: intro-calm 1.6s ease forwards; }
+        .cine-flash.detonate { animation: detonate-calm 1.6s ease forwards; }
+        .count-num.explode { animation: numeral-calm 1.2s ease forwards; }
+        .intro-layer.play { animation: intro-calm 3.4s ease forwards; }
         .intro-layer.play .intro-logo span,
         .intro-layer.play .intro-line,
         .intro-layer.play .intro-domain,
@@ -905,7 +927,7 @@
     <div class="frame">
       <header>
         <span class="brand">XTT</span>
-        <span class="domain">xtt.one</span>
+        <span class="domain">/developer/tools/https verifier</span>
       </header>
 
       <main>
@@ -917,16 +939,19 @@
           </svg>
         </div>
 
-        <p class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">HTTPS PENDING</span></p>
+        <p class="test-badge">DEVELOPER TOOL · TESTING ONLY · SLOW PACING</p>
+        <p class="status" id="status" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">HTTPS VERIFIER · SLOW TEST MODE</span></p>
 
-        <h1 id="headline">Waiting for our HTTPS certificate</h1>
+        <h1 id="headline">HTTPS verifier</h1>
 
         <p class="message" id="message">
-          We are currently waiting to get an HTTPS certificate for xtt.one.
-          Press Check now to scan, or this page will check on its own every
-          6 minutes — the moment the certificate is live, it will take you
-          straight to the site.
+          A deliberately slow testing version of the old HTTPS waiting
+          screen, kept at /developer/tools/https verifier so every scan,
+          verification step, countdown beat and intro animation can be
+          observed. Press Check now to run the real certificate probe, or
+          wait for the automatic check every 6 minutes.
         </p>
+        <p class="timing">Slow pacing — scan ≈3.5s · verification ≈6.5s · countdown 2.5s per number · intro ≈5.2s</p>
 
         <ul class="checks">
           <li class="done" id="stepDns">DNS connected</li>
@@ -939,7 +964,7 @@
 
         <button type="button" id="actionBtn">Check now</button>
 
-        <a class="risks" href="/main.html">I understand the risks, take me to the site</a>
+        <a class="risks" href="/">I understand the risks, take me to the site</a>
 
         <button type="button" class="dev-toggle" id="devToggle" aria-expanded="false" aria-controls="devForm">DEVELOPER</button>
 
@@ -952,8 +977,8 @@
       </main>
 
       <footer>
-        <span>XTT</span>
-        <span>xtt.one</span>
+        <span>XTT · DEVELOPER TOOLS</span>
+        <span>https verifier · slow test mode</span>
       </footer>
     </div>
 
@@ -1020,27 +1045,31 @@
     <script>
       (function () {
         var TARGET = 'https://xtt.one/';
-        // This waiting screen is the main page; the site itself lives at
-        // /main.html, so every redirect goes there to avoid loops.
-        var SITE_URL = 'https://xtt.one/main.html';
-        // Hash marks "we already redirected once" so that if the main page
-        // itself is missing we never bounce in a loop.
-        var REDIRECT_URL = SITE_URL + '#xtt-secure';
+        // This is now only a slow developer testing tool at
+        // /developer/tools/https%20verifier — the site itself is the root
+        // index, so every exit/redirect goes to https://xtt.one/ .
+        var SITE_URL = 'https://xtt.one/';
+        var REDIRECT_URL = SITE_URL;
         var DEV_URL = '/developer/data/internal/resources/viewer';
         var DEV_CODE = 'xtt57';
         // Automatic checks run every 6 minutes; otherwise a check only
         // happens when the visitor presses the button.
         var AUTO_CHECK_MS = 6 * 60 * 1000;
         var WAITING_MESSAGE =
-          'We are currently waiting to get an HTTPS certificate for xtt.one. ' +
-          'Press Check now to scan, or this page will check on its own every ' +
-          '6 minutes — the moment the certificate is live, it will take you ' +
-          'straight to the site.';
+          'Slow testing mode: press Check now to run the real certificate ' +
+          'probe, or wait for the automatic check every 6 minutes. Every ' +
+          'phase is deliberately drawn out so it can be observed.';
         var PROBE_TIMEOUT_MS = 6000;
         var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var BEAT_MS = 1000; // each numeral owns exactly one second
-        var PREROLL_MS = reducedMotion ? 250 : 850; // letterbox bars slide in
-        var INTRO_MS = reducedMotion ? 1500 : 2400;
+        // Deliberately SLOW for testing: each numeral owns 2.5 seconds,
+        // the letterbox pre-roll and the logo intro are drawn out too.
+        var BEAT_MS = reducedMotion ? 1600 : 2500;
+        var PREROLL_MS = reducedMotion ? 700 : 2300; // letterbox bars slide in
+        var INTRO_MS = reducedMotion ? 2600 : 5200;
+        var SCAN_MIN_MS = 3500; // minimum scan pacing, even if probe is fast
+        var VERIFY_STEP_MS = 3200; // pause before the confirmatory probe
+        var VERIFY_MIN_MS = 3300; // minimum confirmatory-probe pacing
+        var VERIFIED_HOLD_MS = reducedMotion ? 1400 : 3500; // hold on verified state
         var RING_CIRCUMFERENCE = 1156; // 2 * pi * 184
 
         var host = window.location.hostname;
@@ -1048,15 +1077,9 @@
         // If this page itself arrived over HTTPS on xtt.one, the certificate
         // is by definition present and the connection already secure.
         var onSecureXtt = onXtt && window.location.protocol === 'https:';
-        var alreadyRedirected =
-          onSecureXtt &&
-          ((window.location.hash.indexOf('xtt-secure') !== -1 &&
-            (window.location.pathname === '/' ||
-              window.location.pathname === '/index.html' ||
-              window.location.pathname === '/main.html')) ||
-            // Served at /main.html itself means the real main page is
-            // missing and this screen is the fallback — never loop.
-            window.location.pathname === '/main.html');
+        // No loop guard needed: this tool lives at its own developer
+        // path and only ever redirects to the root index.
+        var alreadyRedirected = false;
 
         var lockEl = document.getElementById('lock');
         var statusEl = document.getElementById('status');
@@ -1306,8 +1329,20 @@
           stopAutoCheck();
           actionBtn.disabled = true;
           scanline.innerHTML =
-            '<span class="scanning">Scanning https://xtt.one …</span> attempt ' + attempts;
-          probe().then(function (certLive) {
+            '<span class="scanning">Slow scan: probing https://xtt.one …</span> attempt ' + attempts;
+          var stageTimer1 = setTimeout(function () {
+            if (scanning) scanline.innerHTML =
+              '<span class="scanning">Slow scan: TLS handshake in progress …</span> attempt ' + attempts;
+          }, 1400);
+          var stageTimer2 = setTimeout(function () {
+            if (scanning) scanline.innerHTML =
+              '<span class="scanning">Slow scan: holding result for observation …</span> attempt ' + attempts;
+          }, 2600);
+          var minWait = new Promise(function (resolve) { setTimeout(resolve, SCAN_MIN_MS); });
+          Promise.all([probe(), minWait]).then(function (results) {
+            var certLive = results[0];
+            clearTimeout(stageTimer1);
+            clearTimeout(stageTimer2);
             scanning = false;
             actionBtn.disabled = false;
             if (finished) return;
@@ -1329,27 +1364,29 @@
           statusText.textContent = 'VERIFYING SECURE CONNECTION';
           headline.textContent = 'Certificate found';
           message.textContent =
-            'The HTTPS certificate for xtt.one is live. One last check ' +
-            'that the secure connection holds, then you are in.';
-          scanline.textContent = 'Certificate detected · verifying https://xtt.one …';
+            'The HTTPS certificate for xtt.one is live. Slow verification: ' +
+            'watch the steps flip, then one last confirmatory check that ' +
+            'the secure connection holds.';
+          scanline.textContent = 'Certificate detected · slow verification of https://xtt.one …';
           actionBtn.disabled = true;
 
           // Second, confirmatory probe before declaring victory. Arriving
           // over HTTPS already proves it, so skip the extra probe then.
           setTimeout(function () {
-            if (onSecureXtt) {
-              verified();
-              return;
-            }
-            probe().then(function (secure) {
+            scanline.textContent = 'Slow verification: confirmatory probe running …';
+            var minWait = new Promise(function (resolve) { setTimeout(resolve, VERIFY_MIN_MS); });
+            // Even when arriving over HTTPS already proves it, run the
+            // real probe anyway — this is a verifier, after all.
+            Promise.all([probe(), minWait]).then(function (results) {
+              var secure = results[0];
               if (secure || onSecureXtt) {
                 verified();
               } else {
                 // Flaky — fall back to honest waiting and keep scanning.
                 setStep(stepCert, 'pending', 'HTTPS certificate issuing');
                 setStep(stepSecure, 'locked', 'Secure connection not active yet');
-                statusText.textContent = 'HTTPS PENDING';
-                headline.textContent = 'Waiting for our HTTPS certificate';
+                statusText.textContent = 'HTTPS VERIFIER · SLOW TEST MODE';
+                headline.textContent = 'HTTPS verifier';
                 message.textContent = WAITING_MESSAGE;
                 scanline.textContent =
                   'Connection did not hold · last checked ' + timeNow();
@@ -1357,7 +1394,7 @@
                 scheduleAutoCheck();
               }
             });
-          }, 650);
+          }, VERIFY_STEP_MS);
         }
 
         function verified() {
@@ -1368,13 +1405,14 @@
           statusText.textContent = 'HTTPS ACTIVE';
           headline.textContent = 'Secure connection verified';
           message.textContent =
-            'Everything checks out — xtt.one is now served over HTTPS. ' +
-            'Hold on tight, taking you there now.';
+            'Everything checks out — xtt.one is served over HTTPS. ' +
+            'Holding on this verified state (slow test pacing) before ' +
+            'the cinematic countdown begins.';
           scanline.textContent = 'Verified at ' + timeNow() + ' · https://xtt.one is secure';
           lockEl.classList.add('unlocked');
           actionBtn.disabled = false;
           actionBtn.textContent = 'Go to xtt.one';
-          sequenceTimer = setTimeout(startCountdown, reducedMotion ? 500 : 1100);
+          sequenceTimer = setTimeout(startCountdown, VERIFIED_HOLD_MS);
         }
 
         /* ============================================================
@@ -1414,9 +1452,9 @@
             x: Math.random() * w,
             y: anywhere ? Math.random() * h : h + 10,
             r: 0.8 + Math.random() * 2.1,
-            vy: -(0.14 + Math.random() * 0.42),
+            vy: -(0.06 + Math.random() * 0.2),
             sway: Math.random() * Math.PI * 2,
-            swaySpeed: 0.004 + Math.random() * 0.01,
+            swaySpeed: 0.002 + Math.random() * 0.005,
             alpha: 0.25 + Math.random() * 0.6,
             violet: Math.random() < 0.72,
             burst: false
@@ -1429,7 +1467,7 @@
           var cy = emberCanvas.height / 2;
           for (var i = 0; i < 110; i++) {
             var angle = Math.random() * Math.PI * 2;
-            var speed = 1.2 + Math.random() * 6.4;
+            var speed = 0.7 + Math.random() * 3.6;
             particles.push({
               x: cx,
               y: cy,
@@ -1459,7 +1497,7 @@
               p.y += p.vy;
               p.vx *= 0.965;
               p.vy = p.vy * 0.965 - 0.012;
-              p.life -= 0.011;
+              p.life -= 0.005;
               if (p.life <= 0) { particles.splice(i, 1); continue; }
             } else {
               p.sway += p.swaySpeed;
@@ -1581,12 +1619,12 @@
           shimmer();
 
           // The flash carries us into the logo reveal — same shot.
-          later(playIntro, reducedMotion ? 350 : 620);
+          later(playIntro, reducedMotion ? 800 : 1500);
         }
 
         function playIntro() {
           phase = 'intro';
-          cineStage.style.transition = 'opacity 0.45s ease';
+          cineStage.style.transition = 'opacity 1.1s ease';
           cineStage.style.opacity = '0';
           restartAnimation(introLayer, 'play');
 
@@ -1595,7 +1633,7 @@
             cinemaEl.classList.add('closing');
             later(function () {
               window.location.replace(REDIRECT_URL);
-            }, reducedMotion ? 350 : 760);
+            }, reducedMotion ? 800 : 1750);
           }, INTRO_MS);
         }
 
@@ -1653,31 +1691,11 @@
           }
         });
 
-        if (alreadyRedirected) {
-          // We already sent the visitor to the main page once and landed
-          // back here, so the certificate is fine but the main page is
-          // not being served. Say so instead of redirecting forever.
-          finished = true;
-          setStep(stepCert, 'done', 'HTTPS certificate issued');
-          setStep(stepSecure, 'done', 'Secure connection active');
-          statusEl.classList.add('active');
-          statusText.textContent = 'HTTPS ACTIVE';
-          headline.textContent = 'Certificate ready';
-          message.textContent =
-            'The HTTPS certificate is live and this connection is secure, ' +
-            'but the main page did not load. Give it a moment and try again.';
-          scanline.textContent = 'Secure connection verified · main page not served yet';
-          lockEl.classList.add('unlocked');
-          actionBtn.textContent = 'Try xtt.one again';
-        } else if (onSecureXtt) {
-          // Arriving here over HTTPS proves the certificate is live.
-          certificateFound();
-        } else {
-          // No scan on load: check only on button press, or automatically
-          // every 6 minutes.
-          scanline.textContent = 'Not checked yet · press Check now to scan';
-          scheduleAutoCheck();
-        }
+        // Testing tool: never auto-run on load, even over HTTPS, so the
+        // idle state can be observed. Check only on button press, or
+        // automatically every 6 minutes.
+        scanline.textContent = 'Not checked yet · press Check now to run the slow scan';
+        scheduleAutoCheck();
       })();
     </script>
   </body>
