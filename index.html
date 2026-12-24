@@ -65,6 +65,23 @@
   .bubble{position:absolute;right:clamp(70px,12vw,110px);top:50%;transform:translateY(-50%) rotate(-4deg);width:clamp(76px,13vw,120px);height:auto;opacity:.14;pointer-events:none;z-index:0}
   .d1{animation-delay:.7s}.d2{animation-delay:.84s}.d3{animation-delay:.98s}
   @media(max-width:560px){.navbtn{padding:22px 20px;gap:12px}.navbtn .arr{width:40px;height:40px}.bubble{display:none}}
+  body.modal-open{overflow:hidden}
+  #choiceOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,3,7,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+  #choiceOverlay.open{opacity:1;visibility:visible}
+  .choice-panel{position:relative;width:min(560px,100%);max-height:calc(100svh - 40px);overflow-y:auto;background:linear-gradient(160deg,rgba(30,27,48,.96),rgba(13,12,22,.97) 60%);border:1px solid rgba(155,140,255,.35);border-radius:28px;padding:clamp(28px,5vw,40px);box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 60px rgba(155,140,255,.18);transform:translateY(22px) scale(.97);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  #choiceOverlay.open .choice-panel{transform:none}
+  .choice-panel .over{font-size:11px;font-weight:800;letter-spacing:.42em;text-transform:uppercase;color:var(--violet)}
+  .choice-panel h2{font-size:clamp(32px,6vw,44px);font-weight:900;line-height:1.05;margin:10px 0 8px}
+  .choice-panel .lede{color:var(--muted);font-size:15px;line-height:1.6}
+  .choices{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+  .navbtn.choice{padding:22px 24px;animation:none;background:rgba(10,9,18,.72)}
+  .navbtn.choice .ctitle{display:block;font-size:clamp(23px,4.5vw,30px);font-weight:900;letter-spacing:.015em;line-height:1.1;margin:5px 0 6px}
+  .choice-back{margin-top:22px;display:inline-flex;align-items:center;gap:9px;font:inherit;font-size:12.5px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:12px 22px;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
+  .choice-back:hover{color:var(--ink);border-color:rgba(155,140,255,.55);background:var(--violet-soft)}
+  .choice-back:focus-visible,.choice-close:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+  .choice-close{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(10,9,18,.6);color:var(--muted);font-size:17px;line-height:1;cursor:pointer;transition:color .25s,border-color .25s,background .25s}
+  .choice-close:hover{color:var(--ink);border-color:rgba(155,140,255,.55);background:var(--violet-soft)}
+  @media(max-width:560px){.navbtn.choice{padding:20px 18px}}
   footer{border-top:1px solid rgba(155,140,255,.14);padding:26px 0 calc(44px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;justify-content:space-between;color:var(--faint);font-size:12.5px;line-height:1.7;animation:rise 1s 1.2s cubic-bezier(.2,.7,.2,1) both}
   footer a{color:var(--muted);text-decoration:none;padding:6px 2px}
   footer a:hover{color:var(--violet)}
@@ -152,22 +169,22 @@
       <p class="sub">This is the front of the house — not an ad, not a pitch. Everything that lives under XTT starts here. Pick one.</p>
     </section>
     <section class="doors" aria-label="Everything XTT">
-      <a class="navbtn d1" href="https://chat.xtt.one">
+      <a class="navbtn d1" id="xttchatBtn" href="https://chat.xtt.one" aria-haspopup="dialog" aria-controls="choiceOverlay">
         <svg class="bubble" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M14 12h72a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H42L20 92V72h-6a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8Z" stroke="#9b8cff" stroke-width="3.5"/><circle cx="32" cy="42" r="4.5" fill="#9b8cff"/><circle cx="50" cy="42" r="4.5" fill="#9b8cff"/><circle cx="68" cy="42" r="4.5" fill="#9b8cff"/></svg>
         <span class="txt">
           <span class="num">01</span>
           <h2>XTTCHAT</h2>
-          <p>The chat itself. Servers, friends, messages — open it and say something.</p>
+          <p>Servers, friends, messages — or read about it first. Your call.</p>
           <span class="host">chat.xtt.one</span>
         </span>
         <span class="arr" aria-hidden="true">→</span>
       </a>
-      <a class="navbtn d2" href="/direct">
+      <a class="navbtn d2" href="https://docs.xtt.one/read/?article=direct57/direct:index">
         <span class="txt">
           <span class="num">02</span>
           <h2>direct57</h2>
           <p>The redirect system. If a link sent you through here, it knew where it was going.</p>
-          <span class="host">xtt.one/direct</span>
+          <span class="host">docs.xtt.one</span>
         </span>
         <span class="arr" aria-hidden="true">→</span>
       </a>
@@ -185,6 +202,36 @@
   <footer>
     <span>© XTT · xtt.one — a small corner of the internet, quietly kept by MNGamez.</span>
   </footer>
+</div>
+
+<div id="choiceOverlay" aria-hidden="true">
+  <div class="choice-panel" role="dialog" aria-modal="true" aria-labelledby="choiceTitle">
+    <button class="choice-close" id="choiceClose" type="button" aria-label="Close">✕</button>
+    <p class="over">XTTCHAT</p>
+    <h2 id="choiceTitle">Where do you want to go?</h2>
+    <p class="lede">Two doors, same name. Read about it first, or jump straight in.</p>
+    <div class="choices">
+      <a class="navbtn choice" href="/about/chat">
+        <span class="txt">
+          <span class="num">The story</span>
+          <span class="ctitle">About XTTCHAT</span>
+          <p>What XTTCHAT is, before you walk in.</p>
+          <span class="host">xtt.one/about/chat</span>
+        </span>
+        <span class="arr" aria-hidden="true">→</span>
+      </a>
+      <a class="navbtn choice" href="https://chat.xtt.one">
+        <span class="txt">
+          <span class="num">The chat</span>
+          <span class="ctitle">XTTCHAT itself</span>
+          <p>Straight into the chat. Servers, friends, messages — say something.</p>
+          <span class="host">chat.xtt.one</span>
+        </span>
+        <span class="arr" aria-hidden="true">→</span>
+      </a>
+    </div>
+    <button class="choice-back" id="choiceBack" type="button">← Back</button>
+  </div>
 </div>
 <script>
 (function(){
@@ -231,13 +278,54 @@
     },{passive:true});
   });
 
-  /* Click a button: it fills with XTT purple first, then navigates */
+  /* ----- XTTCHAT choice panel: About XTTCHAT, or XTTCHAT itself ----- */
+  var xttchatBtn=document.getElementById('xttchatBtn');
+  var choiceOverlay=document.getElementById('choiceOverlay');
+  function openChoice(){
+    choiceOverlay.classList.add('open');
+    choiceOverlay.setAttribute('aria-hidden','false');
+    document.body.classList.add('modal-open');
+    var first=choiceOverlay.querySelector('.choice');
+    if(first)first.focus({preventScroll:true});
+  }
+  function closeChoice(){
+    if(!choiceOverlay.classList.contains('open'))return;
+    choiceOverlay.classList.remove('open');
+    document.body.classList.remove('modal-open');
+    if(xttchatBtn)xttchatBtn.focus({preventScroll:true});
+    choiceOverlay.setAttribute('aria-hidden','true');
+  }
+  document.getElementById('choiceBack').addEventListener('click',closeChoice);
+  document.getElementById('choiceClose').addEventListener('click',closeChoice);
+  choiceOverlay.addEventListener('click',function(e){
+    if(e.target===choiceOverlay)closeChoice();
+  });
+  window.addEventListener('keydown',function(e){
+    if(!choiceOverlay.classList.contains('open'))return;
+    if(e.key==='Escape'){closeChoice();return;}
+    if(e.key!=='Tab')return;
+    var items=choiceOverlay.querySelectorAll('a[href],button');
+    if(!items.length)return;
+    var first=items[0],last=items[items.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  });
+
+  /* Click a button: it fills with XTT purple first, then navigates.
+     XTTCHAT fills, then asks where you want to go instead. */
   document.querySelectorAll('.navbtn').forEach(function(btn){
     btn.addEventListener('click',function(e){
       if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
       e.preventDefault();
       if(btn.classList.contains('filling'))return;
       btn.classList.add('filling');
+      if(btn===xttchatBtn){
+        window.setTimeout(function(){
+          openChoice();
+          btn.classList.remove('filling');
+        },reduced?60:480);
+        return;
+      }
       var href=btn.getAttribute('href');
       window.setTimeout(function(){window.location.href=href;},reduced?60:480);
     });
