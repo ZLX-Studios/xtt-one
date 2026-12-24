@@ -139,37 +139,194 @@
   .stage-msg{margin-top:16px;font-family:var(--mono);font-size:12.5px;color:var(--faint);min-height:18px;max-width:46ch}
   .stage-msg.good{color:var(--green)} .stage-msg.bad{color:var(--red)} .stage-msg.warn{color:var(--amber)}
 
-  /* countdown + intro overlays */
-  .overlay{
-    position:absolute;inset:0;background:rgba(0,0,0,.94);display:none;place-items:center;z-index:5;text-align:center;padding:24px;
+  /* ---------- cinematic countdown + intro (full-screen takeover) ---------- */
+  .cine{
+    position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:none;overflow:hidden;
+    font-family:var(--sans);
   }
-  .overlay.show{display:grid}
-  .cd-wrap{position:relative;width:190px;height:190px;margin:0 auto}
-  .cd-ring{transform:rotate(-90deg)}
-  .cd-ring circle{fill:none;stroke-width:6}
-  .cd-ring .track{stroke:#1e1e36}
-  .cd-ring .prog{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:534;stroke-dashoffset:0;filter:drop-shadow(0 0 8px rgba(155,140,255,.7))}
-  .cd-num{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;font-weight:800}
-  .cd-num.pop{animation:cdPop .55s cubic-bezier(.2,1.6,.4,1)}
-  @keyframes cdPop{0%{transform:scale(1.55);opacity:0}100%{transform:scale(1);opacity:1}}
-  .cd-caption{color:var(--muted);margin-top:16px;font-size:14px}
-  .cd-caption code{font-family:var(--mono);color:var(--accent)}
-
-  .intro-xtt{font-size:clamp(64px,14vw,104px);font-weight:900;letter-spacing:.08em;line-height:1;display:flex;justify-content:center}
-  .intro-xtt span{
-    background:linear-gradient(100deg,#fff 30%,var(--accent) 50%,#fff 65%);background-size:220% 100%;
-    -webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;
+  .cine.show{display:block}
+  .cine-watermark{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;
+    font-size:clamp(230px,44vw,580px);font-weight:900;letter-spacing:.03em;line-height:1;
+    color:transparent;-webkit-text-stroke:1px rgba(155,140,255,.15);user-select:none;pointer-events:none;
+    will-change:transform;
   }
-  .overlay.show .intro-xtt span{animation:introLetter .8s cubic-bezier(.2,1.4,.4,1) forwards,shineSweep 1.6s .5s ease-in-out}
-  .overlay.show .intro-xtt span:nth-child(2){animation-delay:.14s,.64s}
-  .overlay.show .intro-xtt span:nth-child(3){animation-delay:.28s,.78s}
-  @keyframes introLetter{from{opacity:0;transform:translateY(34px) scale(.8)}to{opacity:1;transform:none}}
-  .intro-ring{width:120px;height:120px;border-radius:50%;border:1px solid rgba(155,140,255,.6);margin:0 auto -70px;opacity:0}
-  .overlay.show .intro-ring{animation:introRing 1.6s ease-out forwards}
-  @keyframes introRing{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.6);opacity:0}}
-  .intro-sub{color:var(--muted);letter-spacing:.3em;font-size:12px;text-transform:uppercase;margin-top:14px;opacity:0}
-  .overlay.show .intro-sub{animation:fadeIn .8s .55s forwards}
-  @keyframes fadeIn{to{opacity:1}}
+  #cineCanvas{position:absolute;inset:0;z-index:3;pointer-events:none}
+  .cine-vignette{
+    position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(ellipse 72% 62% at 50% 50%,transparent 52%,rgba(0,0,0,.88) 100%);
+  }
+  .cine-grain{
+    position:absolute;inset:-120px;z-index:26;pointer-events:none;opacity:.09;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+    animation:grainShift .45s steps(4) infinite;
+  }
+  @keyframes grainShift{
+    0%{transform:translate(0,0)}25%{transform:translate(-38px,22px)}
+    50%{transform:translate(26px,-30px)}75%{transform:translate(-18px,-14px)}100%{transform:translate(0,0)}
+  }
+  .cine-flare{
+    position:absolute;left:-35%;top:50%;width:170%;height:3px;z-index:6;pointer-events:none;opacity:0;
+    background:linear-gradient(90deg,transparent,rgba(155,140,255,.15) 30%,rgba(225,218,255,.95) 50%,rgba(155,140,255,.15) 70%,transparent);
+    filter:blur(1px);box-shadow:0 0 34px 7px rgba(155,140,255,.5);transform:rotate(-7deg);
+  }
+  .cine-flare.go{animation:flareSweep .95s ease-out}
+  @keyframes flareSweep{
+    0%{opacity:0;transform:rotate(-7deg) translateX(-34%)}
+    35%{opacity:1}
+    100%{opacity:0;transform:rotate(-7deg) translateX(34%)}
+  }
+  .cine-center{
+    position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:opacity .45s ease,transform .45s ease,filter .45s ease;
+  }
+  .cine.detonated .cine-center,.cine.intro-mode .cine-center{opacity:0;transform:scale(1.14);filter:blur(7px);pointer-events:none}
+  .cine-ring-wrap{position:relative;width:min(80vw,470px);aspect-ratio:1}
+  .cine-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .cine-ring circle{fill:none}
+  .cine-ring .track{stroke:rgba(155,140,255,.14);stroke-width:2}
+  .cine-ring .prog{
+    stroke:var(--accent);stroke-width:5;stroke-linecap:round;
+    filter:drop-shadow(0 0 10px rgba(155,140,255,.85));
+  }
+  .cine-ticks line{stroke:rgba(183,170,255,.55);stroke-width:2}
+  .cine-shock{
+    position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;border-radius:50%;z-index:9;pointer-events:none;
+    border:2px solid rgba(183,170,255,.8);transform:translate(-50%,-50%) scale(.3);opacity:0;
+    box-shadow:0 0 44px rgba(155,140,255,.45),inset 0 0 44px rgba(155,140,255,.3);
+  }
+  .cine-shock.go{animation:shockwave .95s cubic-bezier(.16,.7,.3,1)}
+  .cine-shock.s2.go{animation-delay:.13s;border-color:rgba(255,120,240,.55)}
+  @keyframes shockwave{
+    0%{transform:translate(-50%,-50%) scale(.3);opacity:.95}
+    100%{transform:translate(-50%,-50%) scale(2.35);opacity:0}
+  }
+  .cine-num-stack{
+    position:absolute;inset:0;display:grid;place-items:center;
+    font-size:clamp(175px,34vw,330px);font-weight:900;line-height:1;user-select:none;
+  }
+  .cine-num-stack.slam{animation:cineSlam .64s cubic-bezier(.16,.9,.26,1)}
+  @keyframes cineSlam{
+    0%{transform:scale(2.45);opacity:0;filter:blur(24px)}
+    42%{opacity:1}
+    60%{transform:scale(.955);filter:blur(0)}
+    72%{transform:translate(4px,-3px) scale(1.012)}
+    83%{transform:translate(-3px,2px) scale(.998)}
+    100%{transform:none;opacity:1;filter:blur(0)}
+  }
+  .cine-num{
+    grid-area:1/1;
+    background:linear-gradient(180deg,#fff 8%,#cfc4ff 38%,var(--accent) 68%,#5b4fc4 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 34px rgba(155,140,255,.55));
+  }
+  .cine-ghost{grid-area:1/1;mix-blend-mode:screen;pointer-events:none}
+  .cine-ghost.gl{color:rgba(255,61,240,.5);transform:translate(-5px,2px)}
+  .cine-ghost.gr{color:rgba(61,220,255,.45);transform:translate(5px,-2px)}
+  .cine-num-stack.slam .gl{animation:ghostL .64s ease-out}
+  .cine-num-stack.slam .gr{animation:ghostR .64s ease-out}
+  @keyframes ghostL{0%{transform:translate(-34px,9px);opacity:1}100%{transform:translate(-5px,2px);opacity:.85}}
+  @keyframes ghostR{0%{transform:translate(34px,-9px);opacity:1}100%{transform:translate(5px,-2px);opacity:.85}}
+  .cine-caption{
+    margin:26px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.42em;text-indent:.42em;
+    color:var(--muted);text-transform:uppercase;text-align:center;padding:0 16px;
+  }
+  .cine-caption b{color:#fff;font-weight:600}
+  .cine-flash{
+    position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;
+    background:radial-gradient(circle at 50% 50%,#fff 0%,#e4dcff 34%,rgba(155,140,255,.75) 58%,transparent 82%);
+  }
+  .cine-flash.go{animation:flashBang .9s ease-out}
+  @keyframes flashBang{0%{opacity:0}11%{opacity:1}100%{opacity:0}}
+  .cine-logo{
+    position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    opacity:0;pointer-events:none;text-align:center;padding:0 18px;
+  }
+  .cine-logo.reveal{opacity:1}
+  .cine-logo-letters{
+    display:flex;justify-content:center;font-size:clamp(88px,19vw,196px);font-weight:900;
+    letter-spacing:.1em;line-height:1;user-select:none;
+  }
+  .cine-logo-letters span{
+    background:linear-gradient(100deg,#fff 28%,var(--accent) 50%,#fff 66%);
+    background-size:230% 100%;background-position:115% 0;
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    opacity:0;transform:translateY(74px) scale(.92);filter:blur(12px);
+  }
+  .cine-logo.reveal .cine-logo-letters span{
+    animation:logoRise 1.05s cubic-bezier(.18,1.25,.3,1) forwards,logoSweep 1.9s .55s ease-in-out forwards;
+  }
+  .cine-logo.reveal .cine-logo-letters span:nth-child(2){animation-delay:.15s,.7s}
+  .cine-logo.reveal .cine-logo-letters span:nth-child(3){animation-delay:.3s,.85s}
+  @keyframes logoRise{
+    0%{opacity:0;transform:translateY(74px) scale(.92);filter:blur(12px)}
+    60%{opacity:1;filter:blur(0) drop-shadow(0 0 46px rgba(183,170,255,.95))}
+    100%{opacity:1;transform:none;filter:blur(0) drop-shadow(0 0 22px rgba(155,140,255,.6))}
+  }
+  @keyframes logoSweep{from{background-position:115% 0}to{background-position:-115% 0}}
+  .cine-logo-line{
+    width:min(440px,72vw);height:1px;margin-top:26px;transform:scaleX(0);
+    background:linear-gradient(90deg,transparent,var(--accent),#fff,var(--accent),transparent);
+    box-shadow:0 0 16px rgba(155,140,255,.8);
+  }
+  .cine-logo.reveal .cine-logo-line{animation:lineExpand 1.15s .6s cubic-bezier(.2,.9,.25,1) forwards}
+  @keyframes lineExpand{to{transform:scaleX(1)}}
+  .cine-logo-domain{
+    margin-top:22px;font-family:var(--mono);font-size:clamp(15px,3.4vw,21px);letter-spacing:.58em;text-indent:.58em;
+    color:#fff;opacity:0;
+  }
+  .cine-logo-tag{
+    margin-top:13px;font-family:var(--mono);font-size:11px;letter-spacing:.36em;text-indent:.36em;
+    color:var(--muted);opacity:0;
+  }
+  .cine-logo-tag i{color:var(--green);font-style:normal}
+  .cine-logo.reveal .cine-logo-domain{animation:cineFadeUp .85s 1s ease-out forwards}
+  .cine-logo.reveal .cine-logo-tag{animation:cineFadeUp .85s 1.3s ease-out forwards}
+  @keyframes cineFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .cine-fade{
+    position:absolute;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;
+    transition:opacity .85s ease;
+  }
+  .cine.fading .cine-fade{opacity:1}
+  .cine-bar{
+    position:absolute;left:0;right:0;z-index:40;background:#000;
+    height:clamp(56px,9.5vh,86px);display:flex;align-items:center;gap:14px;
+    padding:8px clamp(14px,4vw,40px);font-family:var(--mono);font-size:11.5px;
+    letter-spacing:.18em;color:var(--faint);text-transform:uppercase;
+    transition:transform .8s cubic-bezier(.22,1,.36,1);
+  }
+  .cine-bar.top{top:0;transform:translateY(-102%);border-bottom:1px solid rgba(155,140,255,.22)}
+  .cine-bar.bottom{bottom:0;transform:translateY(102%);border-top:1px solid rgba(155,140,255,.22);
+    padding-bottom:max(8px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .cine.show .cine-bar{transform:translateY(0)}
+  .cine.retract .cine-bar.top{transform:translateY(-102%)}
+  .cine.retract .cine-bar.bottom{transform:translateY(102%)}
+  .cine-tc{color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cine-bar .mid{margin:0 auto;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:640px){.cine-bar .mid{display:none}}
+  .cine-active{margin-left:auto;color:var(--green);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .cine-bar.top .cine-active{margin-left:0}
+  .cine-active i{width:8px;height:8px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 12px rgba(61,220,151,.95);animation:activePulse 1.5s ease-in-out infinite}
+  @keyframes activePulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .cine-bar .spacer{margin-left:auto}
+  .cine-btn{
+    appearance:none;background:transparent;border:1px solid var(--line2);color:var(--muted);
+    border-radius:999px;padding:9px 15px;min-height:40px;cursor:pointer;
+    font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
+  }
+  .cine-btn:hover{color:#fff;border-color:var(--accent)}
+  #cineStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* reduced-motion calm version */
+  .cine.reduced .cine-grain{animation:none;opacity:.035}
+  .cine.reduced .cine-ghost,.cine.reduced .cine-flare,.cine.reduced .cine-shock{display:none}
+  .cine.reduced .cine-num-stack.slam{animation:cineCalm .55s ease-out}
+  @keyframes cineCalm{from{opacity:0}to{opacity:1}}
+  .cine.reduced .cine-flash.go{animation:none;opacity:0}
+  .cine.reduced .cine-bar{transition-duration:.25s}
+  .cine.reduced .cine-logo-letters span{transform:none;filter:none}
+  .cine.reduced .cine-logo.reveal .cine-logo-letters span{animation:cineCalm .7s ease-out forwards}
+  .cine.reduced .cine-active i{animation:none}
 
   /* ---------- test cards ---------- */
   .group-title{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin:26px 0 10px}
@@ -227,9 +384,7 @@
     .dots.play i{opacity:.8}
     .shine.play{animation-duration:.01s}
     .bar.indeterminate i{animation-duration:2.6s}
-    .cd-num.pop,.gate-form.shake{animation:none}
-    .overlay.show .intro-xtt span{animation:fadeIn .3s forwards}
-    .overlay.show .intro-ring{display:none}
+    .gate-form.shake{animation:none}
   }
 </style>
 </head>
@@ -250,12 +405,13 @@
 
 <div class="wrap">
   <h1>Test every hidden feature</h1>
-  <p class="lede">Developer test bench for the xtt.one HTTPS waiting screen. Every control below runs a real preview on the stage — animations, status steps, the certificate scan, the countdown, the intro splash and the code gate. Safe tests never navigate away; the two tests that really redirect are labelled as such.</p>
+  <p class="lede">Developer test bench for the xtt.one HTTPS waiting screen. Every control below runs a real preview — animations, status steps and the certificate scan on the stage; the countdown and intro take over the full screen, exactly as visitors will see them (Esc exits a preview). Safe tests never navigate away; the two tests that really redirect are labelled as such.</p>
 
   <div class="toolbar">
     <button class="btn primary" id="runAll" type="button">&#9654; Run all safe tests</button>
     <button class="btn" id="resetStage" type="button">Reset stage</button>
     <button class="btn danger" id="stopAll" type="button">Stop everything</button>
+    <button class="btn" id="soundToggle" type="button" aria-pressed="true" title="Cinematic countdown sound (WebAudio, starts on your tap)">SOUND: ON</button>
   </div>
 
   <div class="layout">
@@ -301,27 +457,27 @@
 
       <p class="group-title">Countdown &amp; intro</p>
       <section class="card" data-test="countdown">
-        <div class="card-head"><h2>3-2-1 countdown with draining ring</h2><span class="badge" data-badge>idle</span></div>
-        <p>Preview only — ends on this page. The second button is the real thing and navigates to <code>/main.html</code> when the ring empties.</p>
+        <div class="card-head"><h2>Cinematic 3-2-1 countdown</h2><span class="badge" data-badge>idle</span></div>
+        <p>Full-screen takeover, as on the waiting page: letterbox bars with running timecode and HTTPS ACTIVE marker, giant numerals slamming in with chromatic ghosts, draining ring with rotating ticks, shockwaves, lens flare, film grain, drifting embers and a slow push-in on the outlined XTT watermark. Each number holds exactly one second; the final 1 detonates into the logo reveal, bars retract, fade to black. Preview ends here — the second button really navigates to <code>/main.html</code>.</p>
         <div class="btn-row">
-          <button class="btn small" type="button" data-run="countdownPreview">Countdown preview</button>
+          <button class="btn small" type="button" data-run="countdownPreview">Play cinematic countdown</button>
           <button class="btn small danger" type="button" data-run="countdownRedirect">Countdown + redirect to /main.html</button>
         </div>
         <div class="result" data-result></div>
       </section>
 
       <section class="card" data-test="intro">
-        <div class="card-head"><h2>Intro splash</h2><span class="badge" data-badge>idle</span></div>
-        <p>The XTT splash that plays right before the redirect: letters stagger in, shine sweeps across, ring expands out.</p>
+        <div class="card-head"><h2>Cinematic intro splash (logo reveal)</h2><span class="badge" data-badge>idle</span></div>
+        <p>The studio-logo reveal the countdown detonates into, isolated: XTT letters rise through blur with a glow bloom, light sweeps across, the line expands, then <code>XTT.ONE</code> and SECURE · VERIFIED · LIVE fade in before the bars retract to black.</p>
         <div class="btn-row">
-          <button class="btn small" type="button" data-run="introPreview">Play intro splash</button>
+          <button class="btn small" type="button" data-run="introPreview">Play intro reveal</button>
         </div>
         <div class="result" data-result></div>
       </section>
 
       <section class="card" data-test="full">
         <div class="card-head"><h2>Full success sequence</h2><span class="badge" data-badge>idle</span></div>
-        <p>End to end: steps verify &#8594; padlock unlocks &#8594; 3-2-1 countdown &#8594; intro splash. The safe version stops and reports <code>would redirect to /main.html</code>; the other really goes there.</p>
+        <p>End to end: steps verify &#8594; padlock unlocks &#8594; full-screen cinematic countdown detonating into the logo reveal &#8594; fade to black. The safe version stops and reports <code>would redirect to /main.html</code>; the other really goes there.</p>
         <div class="btn-row">
           <button class="btn small primary" type="button" data-run="fullSafe">Full sequence (safe)</button>
           <button class="btn small danger" type="button" data-run="fullRedirect">Full sequence + real redirect</button>
@@ -398,26 +554,7 @@
 
         <p class="stage-msg" id="stageMsg" aria-live="polite">Stage ready. Pick a test.</p>
 
-        <div class="overlay" id="countdownOverlay" aria-hidden="true">
-          <div>
-            <div class="cd-wrap">
-              <svg class="cd-ring" width="190" height="190" viewBox="0 0 190 190">
-                <circle class="track" cx="95" cy="95" r="85"></circle>
-                <circle class="prog" id="cdProg" cx="95" cy="95" r="85"></circle>
-              </svg>
-              <div class="cd-num" id="cdNum">3</div>
-            </div>
-            <p class="cd-caption" id="cdCaption">Redirecting to <code>/main.html</code></p>
-          </div>
-        </div>
 
-        <div class="overlay" id="introOverlay" aria-hidden="true">
-          <div>
-            <div class="intro-ring"></div>
-            <div class="intro-xtt"><span>X</span><span>T</span><span>T</span></div>
-            <p class="intro-sub">Secure connection</p>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -426,6 +563,51 @@
     xtt.one developer viewer &middot; internal test page<br>
     <a href="/">&#8592; back to / (waiting page)</a> &middot; <a href="/main.html">/main.html (About page)</a>
   </footer>
+</div>
+
+<div class="cine" id="cine" role="dialog" aria-modal="true" aria-label="Cinematic countdown and intro preview" aria-hidden="true">
+  <div class="cine-watermark" id="cineWatermark" aria-hidden="true">XTT</div>
+  <canvas id="cineCanvas" aria-hidden="true"></canvas>
+  <div class="cine-vignette" aria-hidden="true"></div>
+  <div class="cine-center" id="cineCenter">
+    <div class="cine-ring-wrap" id="cineRingWrap">
+      <div class="cine-shock" id="cineShock1" aria-hidden="true"></div>
+      <div class="cine-shock s2" id="cineShock2" aria-hidden="true"></div>
+      <svg class="cine-ring" viewBox="0 0 420 420" aria-hidden="true">
+        <g class="cine-ticks" id="cineTicks"></g>
+        <circle class="track" cx="210" cy="210" r="192"></circle>
+        <circle class="prog" id="cineProg" cx="210" cy="210" r="192"
+                stroke-dasharray="1206.37" stroke-dashoffset="0" transform="rotate(-90 210 210)"></circle>
+      </svg>
+      <div class="cine-num-stack" id="cineNumStack">
+        <span class="cine-ghost gl" id="cineGhostL" aria-hidden="true">3</span>
+        <span class="cine-ghost gr" id="cineGhostR" aria-hidden="true">3</span>
+        <span class="cine-num" id="cineNum" aria-live="polite">3</span>
+      </div>
+    </div>
+    <p class="cine-caption" id="cineCaption">Secure connection <b>established</b></p>
+  </div>
+  <div class="cine-flare" id="cineFlare" aria-hidden="true"></div>
+  <div class="cine-logo" id="cineLogo" aria-hidden="true">
+    <div class="cine-logo-letters"><span>X</span><span>T</span><span>T</span></div>
+    <div class="cine-logo-line"></div>
+    <div class="cine-logo-domain">XTT.ONE</div>
+    <div class="cine-logo-tag"><i>SECURE</i> &middot; VERIFIED &middot; LIVE</div>
+  </div>
+  <div class="cine-flash" id="cineFlash" aria-hidden="true"></div>
+  <div class="cine-grain" aria-hidden="true"></div>
+  <div class="cine-fade" aria-hidden="true"></div>
+  <div class="cine-bar top">
+    <span class="cine-tc" id="cineTc">TC 00:00:00:00</span>
+    <span class="mid">XTT &mdash; Secure Connection</span>
+    <span class="cine-active"><i></i>HTTPS ACTIVE</span>
+  </div>
+  <div class="cine-bar bottom">
+    <span id="cineStatus">Preview</span>
+    <span class="spacer"></span>
+    <button class="cine-btn" id="cineSound" type="button" aria-pressed="true">SOUND: ON</button>
+    <button class="cine-btn" id="cineExit" type="button">Exit preview</button>
+  </div>
 </div>
 
 <script>
@@ -437,9 +619,7 @@
 
   var lockWrap = $("#lockWrap"), lockSvg = $("#lockSvg"), shine = $("#shineHeadline"),
       dots = $("#dots"), bar = $("#loadBar"), stageMsg = $("#stageMsg"), stageSub = $("#stageSub"),
-      stageState = $("#stageState"), cdOverlay = $("#countdownOverlay"), cdNum = $("#cdNum"),
-      cdProg = $("#cdProg"), cdCaption = $("#cdCaption"), introOverlay = $("#introOverlay"),
-      logEl = $("#log");
+      stageState = $("#stageState"), logEl = $("#log");
 
   /* ---------- cancellable timers ---------- */
   var timers = [], rafId = null, runToken = 0;
@@ -456,7 +636,7 @@
     runToken++;
     timers.forEach(clearTimeout); timers = [];
     if (rafId) cancelAnimationFrame(rafId); rafId = null;
-    cdOverlay.classList.remove("show"); introOverlay.classList.remove("show");
+    closeCine(false);
     bar.classList.remove("indeterminate");
   }
 
@@ -665,93 +845,405 @@
     });
   }
 
-  var CIRC = 534; /* 2 * pi * 85 */
-  function runCountdown(redirect){
-    setBadge("countdown","running");
-    setStage("running", redirect ? "Countdown, then really redirecting…" : "Countdown preview (no redirect)…");
-    cdCaption.innerHTML = redirect
-      ? 'Redirecting to <code>/main.html</code>'
-      : 'Preview only — would redirect to <code>/main.html</code>';
-    cdOverlay.classList.add("show"); cdOverlay.setAttribute("aria-hidden","false");
-    log("Countdown started" + (redirect ? " (+ real redirect)" : " (preview)"),"run");
+  /* ================= cinematic countdown + intro engine =================
+     One requestAnimationFrame clock drives numerals, ring, ticks, timecode,
+     watermark push-in and ember particles, so every number holds exactly
+     one second and everything stays in sync. Full-screen takeover. */
+  var cineEl = $("#cine"), cineCanvas = $("#cineCanvas"), cineCtx = cineCanvas.getContext("2d"),
+      cineWatermark = $("#cineWatermark"), cineProg = $("#cineProg"), cineTicks = $("#cineTicks"),
+      cineNumStack = $("#cineNumStack"), cineNum = $("#cineNum"),
+      cineGhostL = $("#cineGhostL"), cineGhostR = $("#cineGhostR"),
+      cineShock1 = $("#cineShock1"), cineShock2 = $("#cineShock2"),
+      cineFlare = $("#cineFlare"), cineFlash = $("#cineFlash"), cineLogo = $("#cineLogo"),
+      cineTc = $("#cineTc"), cineStatus = $("#cineStatus"), cineExit = $("#cineExit");
+  var CINE_CIRC = 1206.37; /* 2 * pi * 192 */
 
-    var total = 3000, start = performance.now(), lastNum = null, token = runToken;
+  /* rotating tick marks around the ring */
+  (function buildTicks(){
+    var ns = "http://www.w3.org/2000/svg", i, line, a, r1, r2;
+    for (i = 0; i < 60; i++){
+      a = (i / 60) * Math.PI * 2;
+      r1 = 200; r2 = (i % 5 === 0) ? 209 : 205;
+      line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", (210 + Math.cos(a) * r1).toFixed(1));
+      line.setAttribute("y1", (210 + Math.sin(a) * r1).toFixed(1));
+      line.setAttribute("x2", (210 + Math.cos(a) * r2).toFixed(1));
+      line.setAttribute("y2", (210 + Math.sin(a) * r2).toFixed(1));
+      if (i % 5 === 0) line.setAttribute("stroke-width", "3");
+      cineTicks.appendChild(line);
+    }
+  })();
+
+  /* ---------- optional WebAudio booms / whoosh (silent fallback) ---------- */
+  var audioCtx = null, soundOn = true;
+  function ensureAudio(){
+    if (!soundOn) return null;
+    try {
+      if (!audioCtx){
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function noiseBuffer(ctx, seconds){
+    var buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    var data = buf.getChannelData(0), i;
+    for (i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  function boom(intensity){
+    var ctx = ensureAudio(); if (!ctx) return;
+    try {
+      var t = ctx.currentTime;
+      var osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(132, t);
+      osc.frequency.exponentialRampToValueAtTime(31, t + 0.72);
+      g.gain.setValueAtTime(0.5 * intensity, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.9);
+      var src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 0.5);
+      var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
+      var ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.22 * intensity, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      src.connect(lp); lp.connect(ng); ng.connect(ctx.destination);
+      src.start(t);
+    } catch (e) { /* silent fallback */ }
+  }
+  function whoosh(){
+    var ctx = ensureAudio(); if (!ctx) return;
+    try {
+      var t = ctx.currentTime;
+      var src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx, 1.3);
+      var bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.4;
+      bp.frequency.setValueAtTime(280, t);
+      bp.frequency.exponentialRampToValueAtTime(2600, t + 0.55);
+      bp.frequency.exponentialRampToValueAtTime(420, t + 1.25);
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 1.3);
+      src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+      src.start(t);
+    } catch (e) { /* silent fallback */ }
+  }
+  function syncSoundButtons(){
+    [["#soundToggle"], ["#cineSound"]].forEach(function(pair){
+      var b = $(pair[0]); if (!b) return;
+      b.textContent = soundOn ? "SOUND: ON" : "SOUND: OFF";
+      b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    });
+  }
+  function toggleSound(){
+    soundOn = !soundOn;
+    syncSoundButtons();
+    if (soundOn){ ensureAudio(); log("Cinematic sound ON (WebAudio booms/whoosh)"); }
+    else log("Cinematic sound OFF");
+  }
+  $("#soundToggle").addEventListener("click", toggleSound);
+  $("#cineSound").addEventListener("click", toggleSound);
+
+  /* ---------- ember particles ---------- */
+  var embers = [], burstParts = [], cineW = 0, cineH = 0;
+  function sizeCineCanvas(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cineW = window.innerWidth; cineH = window.innerHeight;
+    cineCanvas.width = Math.floor(cineW * dpr);
+    cineCanvas.height = Math.floor(cineH * dpr);
+    cineCanvas.style.width = cineW + "px";
+    cineCanvas.style.height = cineH + "px";
+    cineCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function spawnEmber(anywhere){
+    return {
+      x: Math.random() * cineW,
+      y: anywhere ? Math.random() * cineH : cineH + 12,
+      r: 0.8 + Math.random() * 2.4,
+      vy: -(16 + Math.random() * 38),
+      sway: 6 + Math.random() * 16,
+      phase: Math.random() * Math.PI * 2,
+      hue: 248 + Math.random() * 44,
+      a: 0.25 + Math.random() * 0.65
+    };
+  }
+  function initEmbers(){
+    embers = []; burstParts = [];
+    if (reduced) return;
+    var n = Math.min(90, Math.floor(cineW / 14)), i;
+    for (i = 0; i < n; i++) embers.push(spawnEmber(true));
+  }
+  function emberBurst(){
+    if (reduced) return;
+    var cx = cineW / 2, cy = cineH / 2, i, a, sp;
+    for (i = 0; i < 150; i++){
+      a = Math.random() * Math.PI * 2;
+      sp = 90 + Math.random() * 560;
+      burstParts.push({
+        x: cx, y: cy,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+        r: 1 + Math.random() * 3,
+        life: 0, maxLife: 0.9 + Math.random() * 1.1,
+        hue: 248 + Math.random() * 60,
+        white: Math.random() < 0.22
+      });
+    }
+  }
+  function drawParticles(dt, elapsedMs){
+    cineCtx.clearRect(0, 0, cineW, cineH);
+    if (reduced) return;
+    var t = elapsedMs / 1000, i, e, b;
+    cineCtx.globalCompositeOperation = "lighter";
+    for (i = 0; i < embers.length; i++){
+      e = embers[i];
+      e.y += e.vy * dt;
+      e.x += Math.sin(t * 1.4 + e.phase) * e.sway * dt;
+      if (e.y < -14){ embers[i] = spawnEmber(false); continue; }
+      var tw = 0.65 + 0.35 * Math.sin(t * 3 + e.phase * 3);
+      cineCtx.beginPath();
+      cineCtx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      cineCtx.fillStyle = "hsla(" + e.hue + ",100%,78%," + (e.a * tw).toFixed(3) + ")";
+      cineCtx.shadowColor = "hsla(" + e.hue + ",100%,72%,.9)";
+      cineCtx.shadowBlur = 9;
+      cineCtx.fill();
+    }
+    cineCtx.shadowBlur = 12;
+    for (i = burstParts.length - 1; i >= 0; i--){
+      b = burstParts[i];
+      b.life += dt;
+      if (b.life >= b.maxLife){ burstParts.splice(i, 1); continue; }
+      b.vx *= (1 - 1.7 * dt); b.vy = b.vy * (1 - 1.7 * dt) + 130 * dt;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      var fade = 1 - b.life / b.maxLife;
+      cineCtx.beginPath();
+      cineCtx.arc(b.x, b.y, b.r * fade + 0.4, 0, Math.PI * 2);
+      cineCtx.fillStyle = b.white
+        ? "rgba(255,255,255," + (0.95 * fade).toFixed(3) + ")"
+        : "hsla(" + b.hue + ",100%,76%," + (0.9 * fade).toFixed(3) + ")";
+      cineCtx.shadowColor = "hsla(" + b.hue + ",100%,72%,.95)";
+      cineCtx.fill();
+    }
+    cineCtx.shadowBlur = 0;
+    cineCtx.globalCompositeOperation = "source-over";
+  }
+
+  /* ---------- takeover lifecycle ---------- */
+  var cineActive = false, cineResolve = null;
+  function hideCine(){
+    cineEl.className = "cine";
+    cineEl.setAttribute("aria-hidden", "true");
+    cineLogo.classList.remove("reveal");
+    document.body.style.overflow = "";
+  }
+  function closeCine(completed, keepBlack){
+    if (!cineActive){ if (!keepBlack) hideCine(); return; }
+    cineActive = false;
+    if (!keepBlack) hideCine();
+    if (cineResolve){ var r = cineResolve; cineResolve = null; r(!!completed); }
+  }
+  cineExit.addEventListener("click", function(){
+    if (!cineActive) return;
+    runToken++;
+    log("Cinematic preview exited early (no redirect)", "err");
+    closeCine(false);
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && cineActive){
+      runToken++;
+      log("Cinematic preview exited with Esc (no redirect)", "err");
+      closeCine(false);
+    }
+  });
+  window.addEventListener("resize", function(){ if (cineActive) sizeCineCanvas(); });
+
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function formatTc(elapsedMs){
+    var frames = Math.floor(elapsedMs / 1000 * 24);
+    var ff = frames % 24, ss = Math.floor(frames / 24) % 60,
+        mm = Math.floor(frames / 1440) % 60, hh = Math.floor(frames / 86400);
+    return "TC " + pad2(hh) + ":" + pad2(mm) + ":" + pad2(ss) + ":" + pad2(ff);
+  }
+
+  /* mode: "countdown" (3s numerals -> detonation -> logo) or "intro" (logo only).
+     Resolves true if the sequence played to black, false if exited/stopped. */
+  function runCinematic(mode, redirect){
+    if (cineActive) closeCine(false);
     return new Promise(function(resolve){
+      cineResolve = resolve;
+      cineActive = true;
+      var token = runToken;
+      ensureAudio();
+      sizeCineCanvas();
+      initEmbers();
+      cineLogo.classList.remove("reveal");
+      cineEl.className = "cine show" + (reduced ? " reduced" : "") + (mode === "intro" ? " intro-mode" : "");
+      cineEl.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      cineStatus.textContent = redirect ? "Redirecting to /main.html"
+        : (mode === "intro" ? "Intro preview — no redirect" : "Preview — no redirect");
+      cineExit.textContent = redirect ? "Stay on this page" : "Exit preview";
+      cineProg.style.strokeDashoffset = "0";
+      cineWatermark.style.transform = "translate(-50%,-50%) scale(1)";
+      try { cineExit.focus({ preventScroll: true }); } catch (e) { cineExit.focus(); }
+
+      var countDur = 3000;
+      var logoStart = (mode === "intro") ? 420 : countDur;
+      var logoDur = 2700;
+      var fadeStart = logoStart + logoDur;
+      var total = fadeStart + 850;
+      var start = performance.now(), last = start;
+      var lastNum = null, detonated = false, logoShown = false, fading = false;
+
       function frame(now){
-        if (token !== runToken){ resolve(false); return; }
+        if (!cineActive || token !== runToken) return;
         var elapsed = now - start;
-        var remain = Math.max(0, total - elapsed);
-        cdProg.style.strokeDashoffset = String(CIRC * (1 - remain / total));
-        var num = Math.max(1, Math.ceil(remain / 1000));
-        if (num !== lastNum){
-          lastNum = num; cdNum.textContent = String(num);
-          restart(cdNum, "pop");
+        var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+
+        cineTc.textContent = formatTc(elapsed);
+        if (!reduced){
+          var push = 1 + 0.16 * Math.min(1, elapsed / total);
+          cineWatermark.style.transform = "translate(-50%,-50%) scale(" + push.toFixed(4) + ")";
         }
-        if (elapsed < total){ rafId = requestAnimationFrame(frame); }
-        else {
-          cdNum.textContent = "0"; restart(cdNum, "pop");
-          later(function(){
-            cdOverlay.classList.remove("show"); cdOverlay.setAttribute("aria-hidden","true");
-            if (redirect){
-              setBadge("countdown","pass","redirecting");
-              setResult("countdown","Ring empty — navigating to /main.html now.","good");
-              setStage("pass","Redirecting to /main.html…","good");
-              log("Countdown done — redirecting to /main.html","ok");
-              window.location.href = "/main.html";
-            } else {
-              setBadge("countdown","pass");
-              setResult("countdown","3-2-1 with draining ring finished. Preview only — you are still here.","good");
-              setStage("pass","Countdown preview complete. No redirect.","good");
-              log("Countdown preview: PASS","ok");
-            }
-            resolve(true);
-          }, 450);
+        drawParticles(dt, elapsed);
+
+        if (mode === "countdown" && elapsed < countDur){
+          var num = 3 - Math.floor(elapsed / 1000);
+          if (num !== lastNum){
+            lastNum = num;
+            cineNum.textContent = String(num);
+            cineGhostL.textContent = String(num);
+            cineGhostR.textContent = String(num);
+            restart(cineNumStack, "slam");
+            restart(cineShock1, "go");
+            restart(cineShock2, "go");
+            restart(cineFlare, "go");
+            boom(num === 1 ? 0.95 : 0.65);
+            log("Countdown " + num + (soundOn ? " (boom)" : " (silent)"), "run");
+          }
+          cineProg.style.strokeDashoffset = String(CINE_CIRC * (elapsed / countDur));
+          cineTicks.setAttribute("transform", "rotate(" + (elapsed * 0.02).toFixed(2) + " 210 210)");
         }
+
+        if (mode === "countdown" && !detonated && elapsed >= countDur){
+          detonated = true;
+          cineProg.style.strokeDashoffset = String(CINE_CIRC);
+          cineEl.classList.add("detonated");
+          restart(cineFlash, "go");
+          emberBurst();
+          boom(1.55);
+          whoosh();
+          log("Detonation — flash + ember burst into logo reveal", "run");
+        }
+        if (!logoShown && elapsed >= logoStart){
+          logoShown = true;
+          cineLogo.classList.add("reveal");
+          if (mode === "intro"){ restart(cineFlash, "go"); whoosh(); boom(0.5); }
+        }
+        if (!fading && elapsed >= fadeStart){
+          fading = true;
+          cineEl.classList.add("fading", "retract");
+        }
+        if (elapsed >= total){
+          closeCine(true, redirect);
+          if (redirect) setTimeout(hideCine, 3500); /* safety if navigation stalls */
+          return;
+        }
+        rafId = requestAnimationFrame(frame);
       }
       rafId = requestAnimationFrame(frame);
     });
   }
 
+  function runCountdown(redirect){
+    setBadge("countdown", "running");
+    setStage("running", redirect ? "Cinematic countdown, then really redirecting…" : "Cinematic countdown preview (full-screen, no redirect)…");
+    log("Cinematic countdown started" + (redirect ? " (+ real redirect)" : " (preview)") + (reduced ? " [reduced motion]" : ""), "run");
+    return runCinematic("countdown", redirect).then(function(completed){
+      if (!completed){
+        setBadge("countdown", "info", "exited");
+        setResult("countdown", "Exited before the detonation. No redirect happened.");
+        setStage("idle", "Countdown preview exited. Pick a test.");
+        return false;
+      }
+      setBadge("intro", "pass");
+      if (redirect){
+        setBadge("countdown", "pass", "redirecting");
+        setResult("countdown", "Detonated into the logo reveal, faded to black — navigating to /main.html now.", "good");
+        setStage("pass", "Redirecting to /main.html…", "good");
+        log("Cinematic countdown done — redirecting to /main.html", "ok");
+        window.location.href = "/main.html";
+      } else {
+        setBadge("countdown", "pass");
+        setResult("countdown", "3-2-1 slam numerals, draining ring, detonation, logo reveal, bars retract, fade to black. Preview only — you are still here.", "good");
+        setStage("pass", "Cinematic countdown complete. No redirect.", "good");
+        log("Cinematic countdown preview: PASS", "ok");
+      }
+      return true;
+    });
+  }
+
   function testIntro(){
-    setBadge("intro","running"); setStage("running","Intro splash playing…");
-    log("Intro splash started","run");
-    introOverlay.classList.remove("show"); void introOverlay.offsetWidth;
-    introOverlay.classList.add("show"); introOverlay.setAttribute("aria-hidden","false");
-    return wait(reduced ? 900 : 2100).then(function(ok){
-      introOverlay.classList.remove("show"); introOverlay.setAttribute("aria-hidden","true");
-      if (!ok) return;
-      setBadge("intro","pass"); setResult("intro","Letters staggered in, shine swept, ring expanded.","good");
-      setStage("pass","Intro splash OK.","good"); log("Intro splash: PASS","ok");
+    setBadge("intro", "running");
+    setStage("running", "Cinematic intro reveal playing (full-screen)…");
+    log("Intro reveal started" + (reduced ? " [reduced motion]" : ""), "run");
+    return runCinematic("intro", false).then(function(completed){
+      if (!completed){
+        setBadge("intro", "info", "exited");
+        setResult("intro", "Exited before the reveal finished. No redirect happened.");
+        setStage("idle", "Intro preview exited. Pick a test.");
+        return false;
+      }
+      setBadge("intro", "pass");
+      setResult("intro", "Letters rose with glow bloom, light swept, line expanded, XTT.ONE + SECURE · VERIFIED · LIVE faded in, bars retracted to black.", "good");
+      setStage("pass", "Intro reveal OK.", "good");
+      log("Intro reveal: PASS", "ok");
+      return true;
     });
   }
 
   function testFull(redirect){
-    setBadge("full","running"); setStage("running","Full success sequence…");
-    log("Full sequence started" + (redirect ? " (+ real redirect)" : " (safe)"),"run");
+    setBadge("full", "running");
+    setStage("running", "Full success sequence…");
+    log("Full sequence started" + (redirect ? " (+ real redirect)" : " (safe)"), "run");
+    ensureAudio();
     lockSvg.classList.remove("unlocked"); restart(lockWrap, "pulsing");
     stageSub.textContent = "Checking the secure connection";
-    return scanSequence("ok").then(function(ok){ if(!ok) return false;
+    return scanSequence("ok").then(function(ok){ if (!ok) return false;
       lockWrap.classList.remove("pulsing"); lockSvg.classList.add("unlocked");
       stageSub.textContent = "Secure connection verified";
-      setStage("running","Verified and unlocked — countdown next…","good");
+      setStage("running", "Verified and unlocked — cinematic countdown next…", "good");
       return wait(1000);
-    }).then(function(ok){ if(!ok) return false;
-      return runCountdown(false);
-    }).then(function(ok){ if(!ok) return false;
-      return testIntro();
-    }).then(function(ok){ if(ok === false) return;
+    }).then(function(ok){ if (!ok) return false;
+      setBadge("countdown", "running"); setBadge("intro", "running");
+      return runCinematic("countdown", redirect);
+    }).then(function(completed){
+      if (!completed){
+        setBadge("full", "info", "exited");
+        setBadge("countdown", "info", "exited"); setBadge("intro", "info", "exited");
+        setResult("full", "Sequence exited during the cinematic part. No redirect happened.");
+        setStage("idle", "Full sequence exited. Pick a test.");
+        log("Full sequence exited early — no redirect", "err");
+        return false;
+      }
+      setBadge("countdown", "pass"); setBadge("intro", "pass");
       if (redirect){
-        setBadge("full","pass","redirecting");
-        setResult("full","Sequence complete — navigating to /main.html now.","good");
-        setStage("pass","Redirecting to /main.html…","good");
-        log("Full sequence done — redirecting to /main.html","ok");
+        setBadge("full", "pass", "redirecting");
+        setResult("full", "Verified -> unlock -> cinematic countdown -> logo reveal -> black. Navigating to /main.html now.", "good");
+        setStage("pass", "Redirecting to /main.html…", "good");
+        log("Full sequence done — redirecting to /main.html", "ok");
         window.location.href = "/main.html";
       } else {
-        setBadge("full","pass");
-        setResult("full","Verified -> unlock -> countdown -> intro all ran. Stopped here: would redirect to /main.html.","good");
-        setStage("pass","Full sequence OK — would redirect to /main.html.","good");
-        log("Full sequence (safe): PASS — would redirect to /main.html","ok");
+        setBadge("full", "pass");
+        setResult("full", "Verified -> unlock -> cinematic countdown -> detonation -> logo reveal -> fade to black. Stopped here: would redirect to /main.html.", "good");
+        setStage("pass", "Full sequence OK — would redirect to /main.html.", "good");
+        log("Full sequence (safe): PASS — would redirect to /main.html", "ok");
       }
+      return true;
     });
   }
 
@@ -829,9 +1321,12 @@
 
   $$("[data-run]").forEach(function(btn){
     btn.addEventListener("click", function(){
-      var fn = tests[btn.getAttribute("data-run")];
+      var name = btn.getAttribute("data-run");
+      var fn = tests[name];
+      ensureAudio();
       if (fn) fn();
-      if (window.innerWidth <= 880){
+      var cinematic = ["countdownPreview","countdownRedirect","introPreview","fullSafe","fullRedirect"].indexOf(name) !== -1;
+      if (window.innerWidth <= 880 && !cinematic){
         $("#stage").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
       }
     });
@@ -860,6 +1355,7 @@
     runningAll = true;
     var btn = $("#runAll"); btn.disabled = true; btn.textContent = "Running safe tests…";
     resetStage();
+    var allToken = runToken;
     log("Run all safe tests started (redirect tests excluded)","run");
     var queue = [
       testShine, testLockPulse, testLockUnlock,
@@ -872,10 +1368,20 @@
     ];
     var chain = Promise.resolve();
     queue.forEach(function(fn){
-      chain = chain.then(fn).then(function(){ return wait(350); });
+      chain = chain.then(function(){
+        if (runToken !== allToken) return false;
+        return fn();
+      }).then(function(){
+        if (runToken !== allToken) return false;
+        return wait(350);
+      });
     });
     chain.then(function(){
       runningAll = false; btn.disabled = false; btn.innerHTML = "&#9654; Run all safe tests";
+      if (runToken !== allToken){
+        log("Run all safe tests: stopped early","err");
+        return;
+      }
       setStage("pass","All safe tests finished. Real scan and redirect tests are manual, on purpose.","good");
       log("Run all safe tests: DONE","ok");
     });
