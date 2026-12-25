@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <script>
-/* docs.xtt.one root goes to the Docs homepage at /index/ — stay on docs.xtt.one, it's cleaner. */
-(function(){if(window.location.hostname==='docs.xtt.one'&&(window.location.pathname==='/'||window.location.pathname==='/index.html'))window.location.replace('/index/');})();
+/* Subdomain roots stay on their subdomain, it's cleaner:
+   docs.xtt.one -> Docs homepage at /index/, games.xtt.one -> Games at /play/. */
+(function(){var h=window.location.hostname,p=window.location.pathname;if(p!=='/'&&p!=='/index.html')return;if(h==='docs.xtt.one')window.location.replace('/index/');else if(h==='games.xtt.one')window.location.replace('/play/');})();
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
