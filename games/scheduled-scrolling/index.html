@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Scheduled Scrolling</title>
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        min-height: 100dvh;
+        font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #fff3e2;
+        background:
+          radial-gradient(560px 380px at 18% -6%, rgba(255, 166, 88, .28), transparent 65%),
+          radial-gradient(640px 460px at 88% 108%, rgba(199, 92, 140, .22), transparent 65%),
+          #171019;
+        padding: 12px 12px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 12px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      button { font: inherit; cursor: pointer; touch-action: manipulation; }
+      button:focus-visible { outline: 3px solid #ffc978; outline-offset: 2px; }
+
+      .phone {
+        position: relative;
+        width: min(430px, 100%);
+        height: min(860px, calc(100dvh - 24px));
+        min-height: 540px;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, #2a1a2b 0%, #211423 55%, #1c111f 100%);
+        border: 1px solid rgba(255, 205, 150, .22);
+        border-radius: 34px;
+        --heat: 0;
+        box-shadow:
+          0 30px 70px rgba(0,0,0,.55),
+          0 0 calc(18px + var(--heat) * 54px) rgba(255, 128, 84, calc(var(--heat) * .42)),
+          inset 0 1px 0 rgba(255,255,255,.08);
+        overflow: hidden;
+      }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        padding: 16px 18px 10px;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: start;
+        gap: 10px;
+        z-index: 5;
+      }
+      .hud .label {
+        font-size: 11px; font-weight: 900; letter-spacing: .14em;
+        text-transform: uppercase; color: #d9b48f;
+      }
+      .hud .value { font-size: 30px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+      .hud .score-box { text-align: left; }
+      .hud .time-box { text-align: right; }
+      .hud .time-box .value.urgent { color: #ff8a7a; animation: pulse .5s ease-in-out infinite alternate; }
+      @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+      .streak {
+        justify-self: center;
+        margin-top: 4px;
+        min-height: 32px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(255, 182, 92, .14);
+        border: 1px solid rgba(255, 182, 92, .35);
+        color: #ffcf96;
+        font-size: 12.5px; font-weight: 900;
+        white-space: nowrap;
+        opacity: 0; transform: translateY(-4px) scale(.94);
+        transition: opacity .18s ease, transform .18s ease;
+      }
+      .streak.on { opacity: 1; transform: none; }
+      .streak.hot {
+        background: rgba(255, 122, 84, .26);
+        border-color: rgba(255, 150, 100, .75);
+        color: #ffd9b8;
+      }
+      .timer-track {
+        margin: 2px 18px 0;
+        height: 8px; border-radius: 999px;
+        background: rgba(255,255,255,.10);
+        overflow: hidden;
+        z-index: 5;
+      }
+      .timer-fill {
+        height: 100%; width: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ffb65c, #ff8fab);
+        transition: width .12s linear;
+      }
+      .timer-fill.urgent { background: linear-gradient(90deg, #ff7a66, #ff4d6d); }
+
+      /* ---------- Level / XP ---------- */
+      .progress-row {
+        margin: 9px 18px 0;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 10px;
+        z-index: 5;
+      }
+      .level-badge {
+        min-width: 52px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #ffb65c, #ff8fab);
+        color: #33131f;
+        font-size: 13px; font-weight: 900; letter-spacing: .04em;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .xp-track {
+        height: 8px; border-radius: 999px;
+        background: rgba(255,255,255,.10);
+        overflow: hidden;
+      }
+      .xp-fill {
+        height: 100%; width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #8fd6b4, #ffd166);
+        transition: width .25s ease;
+      }
+      .xp-text {
+        font-size: 12px; font-weight: 900; color: #d9b48f;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+      }
+      .upgrade-chips {
+        margin: 8px 18px 0;
+        display: flex; flex-wrap: wrap; gap: 6px;
+        z-index: 5;
+      }
+      .upgrade-chips[hidden] { display: none; }
+      .upgrade-chips span {
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(143, 214, 180, .13);
+        border: 1px solid rgba(143, 214, 180, .38);
+        color: #c9ecd9;
+        font-size: 12px; font-weight: 900; white-space: nowrap;
+      }
+
+      /* ---------- Feed ---------- */
+      .feed {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        margin-top: 8px;
+        mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 18px), transparent 100%);
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 18px), transparent 100%);
+      }
+      .card {
+        position: absolute;
+        left: 14px;
+        width: calc(100% - 42px);
+        min-height: 96px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 15px;
+        text-align: left;
+        color: #fff3e2;
+        background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.03));
+        border: 1px solid rgba(255, 214, 170, .18);
+        border-radius: 22px;
+        box-shadow: 0 12px 26px rgba(0,0,0,.32);
+        user-select: none;
+        -webkit-user-select: none;
+        will-change: transform, opacity;
+      }
+      .card:active { border-color: rgba(255, 201, 120, .65); }
+      .card .art {
+        flex: 0 0 auto;
+        width: 56px; height: 56px;
+        display: grid; place-items: center;
+        font-size: 33px; line-height: 1;
+        border-radius: 18px;
+        background: var(--tint, rgba(255,182,92,.18));
+      }
+      .card .text { flex: 1; min-width: 0; }
+      .card .title { display: block; font-size: 18px; font-weight: 900; line-height: 1.15; }
+      .card .sub { display: block; margin-top: 3px; font-size: 14px; font-weight: 700; color: #e3c8ab; line-height: 1.3; }
+      .card .pts {
+        flex: 0 0 auto;
+        font-size: 13px; font-weight: 900;
+        padding: 5px 10px; border-radius: 999px;
+        background: rgba(255, 182, 92, .16);
+        color: #ffcf96;
+        border: 1px solid rgba(255, 182, 92, .35);
+      }
+      .card.bad { background: linear-gradient(145deg, rgba(140,150,190,.10), rgba(255,255,255,.02)); }
+      .card.bad .pts { background: rgba(255, 110, 110, .13); color: #ffb0a3; border-color: rgba(255,110,110,.32); }
+      .card.caught { pointer-events: none; }
+      .card.shaking { animation: shake .38s ease; border-color: rgba(255, 96, 96, .8); }
+      @keyframes shake {
+        0%,100% { margin-left: 0; } 20% { margin-left: -9px; }
+        40% { margin-left: 8px; } 60% { margin-left: -6px; } 80% { margin-left: 4px; }
+      }
+      .pop {
+        position: absolute;
+        z-index: 8;
+        font-size: 22px; font-weight: 900;
+        pointer-events: none;
+        text-shadow: 0 2px 10px rgba(0,0,0,.6);
+        animation: floatUp .85s ease-out forwards;
+      }
+      .pop.good { color: #ffd28a; }
+      .pop.bad { color: #ff9a8a; }
+      @keyframes floatUp {
+        0% { opacity: 0; transform: translate(-50%, 6px) scale(.8); }
+        18% { opacity: 1; transform: translate(-50%, 0) scale(1.12); }
+        100% { opacity: 0; transform: translate(-50%, -52px) scale(1); }
+      }
+      .flash {
+        position: absolute; inset: 0; z-index: 6; pointer-events: none;
+        background: radial-gradient(closest-side, transparent 55%, rgba(255, 70, 70, .38));
+        opacity: 0;
+      }
+      .flash.on { animation: flashFade .45s ease-out; }
+      @keyframes flashFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+      .toast {
+        position: absolute;
+        left: 16px; right: 16px; bottom: 14px;
+        z-index: 9;
+        padding: 12px 16px;
+        border-radius: 16px;
+        background: rgba(24, 12, 20, .92);
+        border: 1px solid rgba(255, 170, 150, .45);
+        color: #ffd9c9;
+        font-size: 16px; font-weight: 800; line-height: 1.35;
+        text-align: center;
+        opacity: 0; transform: translateY(10px);
+        transition: opacity .18s ease, transform .18s ease;
+        pointer-events: none;
+      }
+      .toast.on { opacity: 1; transform: none; }
+      .toast.nice { border-color: rgba(255, 201, 120, .55); color: #ffe3b3; }
+
+      .hint {
+        padding: 10px 18px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        font-size: 13.5px; font-weight: 800; color: #cdb096;
+        z-index: 5;
+      }
+      .sound-btn {
+        min-height: 36px; min-width: 44px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,214,170,.28);
+        color: #ffe3b3; font-size: 13px; font-weight: 900;
+        white-space: nowrap;
+      }
+
+      /* ---------- Overlays ---------- */
+      .overlay {
+        position: absolute; inset: 0; z-index: 20;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        text-align: center;
+        padding: 28px 26px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: rgba(23, 14, 24, .82);
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+      }
+      .overlay[hidden] { display: none; }
+      .overlay .kicker {
+        font-size: 12px; font-weight: 900; letter-spacing: .18em;
+        text-transform: uppercase; color: #ffb65c;
+      }
+      .overlay h1 {
+        margin: 10px 0 0;
+        font-size: clamp(38px, 10vw, 52px);
+        font-weight: 900; line-height: 1.04; letter-spacing: -.01em;
+      }
+      .overlay .lede {
+        margin: 16px 0 0;
+        font-size: 18px; font-weight: 700; line-height: 1.45; color: #f0dcc2;
+        max-width: 330px;
+      }
+      .legend {
+        margin: 24px 0 0;
+        display: grid; gap: 10px;
+        width: min(340px, 100%);
+        text-align: left;
+      }
+      .legend div {
+        display: flex; align-items: center; gap: 12px;
+        padding: 12px 14px;
+        border-radius: 16px;
+        background: rgba(255,255,255,.055);
+        border: 1px solid rgba(255,214,170,.18);
+        font-size: 15px; font-weight: 800; line-height: 1.35;
+      }
+      .legend .icons { font-size: 21px; letter-spacing: 2px; white-space: nowrap; }
+      .big-btn {
+        margin-top: 28px;
+        min-height: 60px;
+        padding: 14px 38px;
+        border: none; border-radius: 999px;
+        background: linear-gradient(135deg, #ffb65c, #ff8fab);
+        color: #33131f;
+        font-size: 20px; font-weight: 900;
+        box-shadow: 0 14px 34px rgba(255, 143, 171, .35);
+      }
+      .big-btn:active { transform: scale(.97); }
+      .fineprint { margin-top: 16px; font-size: 13.5px; font-weight: 700; color: #c9ab8a; }
+
+      .rank { font-size: clamp(34px, 9vw, 46px); }
+      .final-score { margin-top: 14px; font-size: 64px; font-weight: 900; line-height: 1; color: #ffd28a; font-variant-numeric: tabular-nums; }
+      .final-label { font-size: 12px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: #d9b48f; margin-top: 6px; }
+      .verdict { margin: 16px 0 0; font-size: 17px; font-weight: 700; line-height: 1.45; color: #f0dcc2; max-width: 330px; }
+      .stats {
+        margin-top: 22px;
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+        width: min(360px, 100%);
+      }
+      .stats div {
+        padding: 12px 4px;
+        border-radius: 16px;
+        background: rgba(255,255,255,.055);
+        border: 1px solid rgba(255,214,170,.18);
+      }
+      .stats b { display: block; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+      .stats span { display: block; margin-top: 2px; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #d9b48f; }
+
+      /* ---------- Level-up overlay ---------- */
+      .level-overlay { background: rgba(23, 14, 24, .88); }
+      .level-title { font-size: clamp(40px, 11vw, 56px); color: #ffd28a; }
+      .level-warning {
+        margin: 14px 0 0;
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: rgba(255, 110, 110, .13);
+        border: 1px solid rgba(255, 130, 120, .45);
+        color: #ffbfae;
+        font-size: 14.5px; font-weight: 900; line-height: 1.35;
+        max-width: 350px;
+      }
+      .level-pick {
+        margin: 14px 0 0;
+        font-size: 16px; font-weight: 700; line-height: 1.4; color: #f0dcc2;
+        max-width: 330px;
+      }
+      .upgrade-options {
+        margin-top: 20px;
+        display: grid; gap: 10px;
+        width: min(360px, 100%);
+        text-align: left;
+      }
+      .upgrade-option {
+        display: flex; align-items: center; gap: 13px;
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 20px;
+        background: linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.035));
+        border: 1px solid rgba(255, 214, 170, .28);
+        color: #fff3e2;
+        text-align: left;
+        box-shadow: 0 12px 26px rgba(0,0,0,.32);
+      }
+      .upgrade-option:active { transform: scale(.98); border-color: rgba(255, 201, 120, .8); }
+      .upgrade-option .u-icon {
+        flex: 0 0 auto;
+        width: 50px; height: 50px;
+        display: grid; place-items: center;
+        font-size: 29px; line-height: 1;
+        border-radius: 16px;
+        background: rgba(255, 182, 92, .17);
+      }
+      .upgrade-option .u-name { display: block; font-size: 17.5px; font-weight: 900; line-height: 1.15; }
+      .upgrade-option .u-desc { display: block; margin-top: 3px; font-size: 14px; font-weight: 700; color: #e3c8ab; line-height: 1.32; }
+      .upgrade-option .u-owned {
+        flex: 0 0 auto;
+        padding: 4px 9px; border-radius: 999px;
+        background: rgba(143, 214, 180, .14);
+        border: 1px solid rgba(143, 214, 180, .4);
+        color: #c9ecd9;
+        font-size: 11.5px; font-weight: 900; white-space: nowrap;
+      }
+
+      .countdown {
+        position: absolute; inset: 0; z-index: 15;
+        display: grid; place-items: center;
+        pointer-events: none;
+      }
+      .countdown[hidden] { display: none; }
+      .countdown span {
+        font-size: 110px; font-weight: 900; color: #ffd28a;
+        text-shadow: 0 10px 40px rgba(0,0,0,.6);
+        animation: countPop .55s ease-out;
+      }
+      @keyframes countPop {
+        0% { opacity: 0; transform: scale(1.6); }
+        35% { opacity: 1; transform: scale(1); }
+        100% { opacity: 1; transform: scale(.94); }
+      }
+
+      @media (max-height: 620px) {
+        .overlay h1 { font-size: 36px; }
+        .overlay .lede { font-size: 16px; margin-top: 12px; }
+        .legend { margin-top: 16px; gap: 8px; }
+        .legend div { padding: 9px 12px; font-size: 14px; }
+        .big-btn { margin-top: 20px; min-height: 54px; }
+        .final-score { font-size: 50px; }
+        .level-title { font-size: 38px; }
+        .upgrade-options { margin-top: 14px; gap: 8px; }
+        .upgrade-option { padding: 11px 14px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card.shaking, .hud .time-box .value.urgent { animation: none; }
+        .pop { animation-duration: .3s; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="phone" aria-label="Scheduled Scrolling game">
+      <div class="hud" aria-hidden="false">
+        <div class="score-box">
+          <div class="label">Score</div>
+          <div class="value" id="score">0</div>
+        </div>
+        <div class="streak" id="streak">Combo ×0 · Speed ×1.00</div>
+        <div class="time-box">
+          <div class="label">Time</div>
+          <div class="value" id="time" role="timer" aria-label="60 seconds left">60</div>
+        </div>
+      </div>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <div class="progress-row" aria-label="Level progress">
+        <div class="level-badge" id="levelBadge">LV 1</div>
+        <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+        <div class="xp-text" id="xpText">0/7 XP</div>
+      </div>
+      <div class="upgrade-chips" id="upgradeChips" hidden></div>
+
+      <section class="feed" id="feed" aria-label="Scrolling feed">
+        <div class="flash" id="flash"></div>
+        <div class="toast" id="toast" aria-live="polite"></div>
+        <div class="countdown" id="countdown" hidden><span id="countNum">3</span></div>
+      </section>
+
+      <div class="hint">
+        <span>Tap the cozy stuff — combos add speed.</span>
+        <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
+      </div>
+
+      <section class="overlay" id="startScreen">
+        <div class="kicker">Sunday · 2:56 PM · No plans</div>
+        <h1>Scheduled<br />Scrolling</h1>
+        <p class="lede">One minute, Milán: tap the good stuff as it scrolls by — and whatever you do, don't touch the alarms.</p>
+        <div class="legend">
+          <div><span class="icons">🍰 🐱 😴</span><span>Cake, cats, naps, memes &amp; snacks score points.</span></div>
+          <div><span class="icons">⏰ 📅 🌍</span><span>Alarms, meetings &amp; world domination cost points <em>and</em> time.</span></div>
+          <div><span class="icons">⚡ ⬆️ 🔥</span><span>Combos make the feed faster. Level up for upgrades — each level makes it meaner.</span></div>
+        </div>
+        <button class="big-btn" id="startBtn" type="button">Start scrolling</button>
+        <p class="fineprint">60 seconds. Blanket optional but encouraged.</p>
+      </section>
+
+      <section class="overlay" id="overScreen" hidden>
+        <div class="kicker">Time's up — feed refreshed</div>
+        <h1 class="rank" id="rank">Professional Scroller</h1>
+        <div class="final-score" id="finalScore">0</div>
+        <div class="final-label">points</div>
+        <p class="verdict" id="verdict"></p>
+        <div class="stats">
+          <div><b id="statGood">0</b><span>Cozy taps</span></div>
+          <div><b id="statBad">0</b><span>Regrets</span></div>
+          <div><b id="statStreak">0</b><span>Best streak</span></div>
+          <div><b id="statLevel">1</b><span>Level</span></div>
+        </div>
+        <button class="big-btn" id="restartBtn" type="button">Scroll again</button>
+        <p class="fineprint" id="bestLine"></p>
+      </section>
+
+      <section class="overlay level-overlay" id="levelScreen" hidden role="dialog" aria-modal="true" aria-labelledby="levelTitle">
+        <div class="kicker">Level up</div>
+        <h1 class="level-title" id="levelTitle">Level 2</h1>
+        <p class="level-warning" id="levelWarning"></p>
+        <p class="level-pick">Pick one upgrade. Time is paused — the feed, unfortunately, is not getting kinder.</p>
+        <div class="upgrade-options" id="upgradeOptions"></div>
+        <p class="fineprint" id="ownedLine"></p>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var GOOD = [
+          { icon: "🍰", title: "Leftover birthday cake", pts: 15, tint: "rgba(255,143,171,.20)",
+            subs: ["Still counts as breakfast.", "One slice. For morale.", "The fridge provides."] },
+          { icon: "🐱", title: "Cat doing nothing", pts: 10, tint: "rgba(255,182,92,.20)",
+            subs: ["Elite Sunday content.", "He has no meetings.", "A master at rest."] },
+          { icon: "😂", title: "A perfect meme", pts: 10, tint: "rgba(143,214,180,.18)",
+            subs: ["Sent to three group chats.", "Too accurate. Slightly rude.", "Saving this one forever."] },
+          { icon: "😴", title: "A guilt-free nap", pts: 15, tint: "rgba(160,170,255,.18)",
+            subs: ["Scheduled. Protected. Sacred.", "20 minutes. Maybe 40.", "Phone on silent. Bliss."] },
+          { icon: "🍿", title: "Emergency snacks", pts: 10, tint: "rgba(255,209,102,.20)",
+            subs: ["For scrolling stamina.", "Strategic reserves located.", "Crunch responsibly."] }
+        ];
+
+        var BAD = [
+          { icon: "⏰", title: "9:55 AM alarm", tint: "rgba(255,110,110,.16)",
+            subs: ["Absolutely not.", "Who set this? Past you.", "Snooze is a lifestyle."],
+            lines: ["A 9:55 alarm? On a Sunday? Bold of you.",
+                    "That alarm just judged your whole schedule.",
+                    "Congratulations, you woke up for no reason."] },
+          { icon: "📋", title: "Productivity guilt", tint: "rgba(160,170,190,.16)",
+            subs: ["You could be optimizing…", "Other people are jogging.", "Inbox zero is calling."],
+            lines: ["Guilt tapped. The couch is disappointed in you now.",
+                    "You are now thinking about spreadsheets. Tragic.",
+                    "Productivity guilt: now with 100% more sighing."] },
+          { icon: "🌍", title: "World domination plans", tint: "rgba(140,200,255,.15)",
+            subs: ["Postponed. Again.", "Minions unavailable Sundays.", "Evil lair needs dusting."],
+            lines: ["Domination postponed. The world survives another Sunday.",
+                    "Your evil plan just got rescheduled to never.",
+                    "No taking over the world today. House rules."] },
+          { icon: "📅", title: "Morning meeting", tint: "rgba(200,160,255,.15)",
+            subs: ["Camera on. Soul off.", "This could've been a nap.", "Agenda: suffering."],
+            lines: ["You're in a meeting now. It has no agenda. It never ends.",
+                    "Someone just said 'circle back.' Run.",
+                    "The meeting multiplied. There are two now."] }
+        ];
+
+        var RANKS = [
+          { min: 550, name: "Certified Sunday Sovereign",
+            verdict: "Flawless scrolling. The blanket bows to you. Alarms fear your name." },
+          { min: 400, name: "Professional Scroller",
+            verdict: "Sponsored by cake and cats. Your thumb deserves a small trophy." },
+          { min: 250, name: "Snack Strategist",
+            verdict: "A solid, well-fed performance. The feed respects you." },
+          { min: 120, name: "Alarm Dodger",
+            verdict: "You mostly avoided responsibility. That's the whole sport, honestly." },
+          { min: 0, name: "Couch Potato (Affectionate)",
+            verdict: "The scrolling scrolled you. Still cozier than a morning meeting." }
+        ];
+
+        var GAME_MS = 60000;
+        var BAD_PTS = 10, BAD_TIME_MS = 3000;
+
+        var feed = document.getElementById("feed");
+        var scoreEl = document.getElementById("score");
+        var timeEl = document.getElementById("time");
+        var timerFill = document.getElementById("timerFill");
+        var streakEl = document.getElementById("streak");
+        var toastEl = document.getElementById("toast");
+        var flashEl = document.getElementById("flash");
+        var phoneEl = document.querySelector(".phone");
+        var levelBadge = document.getElementById("levelBadge");
+        var xpFill = document.getElementById("xpFill");
+        var xpText = document.getElementById("xpText");
+        var upgradeChips = document.getElementById("upgradeChips");
+        var startScreen = document.getElementById("startScreen");
+        var overScreen = document.getElementById("overScreen");
+        var levelScreen = document.getElementById("levelScreen");
+        var upgradeOptions = document.getElementById("upgradeOptions");
+        var countdownEl = document.getElementById("countdown");
+        var countNum = document.getElementById("countNum");
+
+        var state = "idle"; // idle | countdown | playing | levelup | over
+        var score, streak, bestStreak, goodTaps, badTaps, remainingMs;
+        var level = 1, xp = 0, maxSpeedFactor = 1;
+        var bonusPts = 0, shields = 0, comboBonus = 20;
+        var blanketCount = 0, forgiving = false, ownedCounts = {};
+        var cards = [];
+        var spawnTimer = 0, lastTs = null, rafId = null;
+        var toastTimer = null, lastWholeSec = 60;
+        var sessionBest = null;
+        var soundOn = true, audioCtx = null;
+
+        function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        /* ---------- combo speed + levels ----------
+           The bigger your combo, the faster the feed flies.
+           Leveling up grants an upgrade, but each level also
+           permanently speeds the feed up and adds more bad cards. */
+        function xpNeed() { return 7 + (level - 1) * 5; }
+        function comboFactor() {
+          return 1 + Math.min(streak, 25) * 0.02 * Math.pow(0.6, blanketCount);
+        }
+        function levelFactor() { return 1 + (level - 1) * 0.10; }
+        function speedFactor() { return comboFactor() * levelFactor(); }
+        function badChanceNow() {
+          var progress = Math.min(1, Math.max(0, 1 - remainingMs / GAME_MS));
+          return Math.min(0.55, 0.30 + progress * 0.10 + (level - 1) * 0.04);
+        }
+
+        var UPGRADES = [
+          { id: "golden", icon: "👍", name: "Golden Thumb",
+            desc: function () { return "+4 points on every cozy tap. Currently +" + bonusPts + " per tap."; },
+            chip: function () { return "👍 Golden Thumb +" + bonusPts; },
+            apply: function () { bonusPts += 4; } },
+          { id: "shield", icon: "🛡️", name: "Snooze Shield",
+            desc: function () { return "Blocks your next bad tap completely — no lost points, time, or streak."; },
+            chip: function () { return shields > 0 ? "🛡️ Shield ×" + shields : null; },
+            apply: function () { shields += 1; } },
+          { id: "time", icon: "⏳", name: "Blanket Time",
+            desc: function () { return "+6 seconds on the clock, right now. More scrolling, more danger."; },
+            chip: function () { return null; },
+            apply: function () { remainingMs += 6000; return "Blanket Time! +6 seconds of glorious scrolling."; } },
+          { id: "snack", icon: "🍪", name: "Combo Snack",
+            desc: function () { return "Combo bonus (every 8 streak) grows by +20. Currently +" + comboBonus + "."; },
+            chip: function () { return "🍪 Combo bonus +" + comboBonus; },
+            apply: function () { comboBonus += 20; } },
+          { id: "blanket", icon: "🧣", name: "Weighted Blanket",
+            desc: function () { return "Combo speed-up gets 40% gentler. For thumbs that value survival."; },
+            chip: function () { return "🧣 Blanket ×" + blanketCount; },
+            apply: function () { blanketCount += 1; } },
+          { id: "forgiving", icon: "🛋️", name: "Forgiving Feed",
+            desc: function () { return "Missing a cozy card only halves your combo instead of wiping it."; },
+            chip: function () { return "🛋️ Forgiving Feed"; },
+            apply: function () { forgiving = true; } }
+        ];
+
+        function renderChips() {
+          upgradeChips.innerHTML = "";
+          var any = false;
+          UPGRADES.forEach(function (up) {
+            if (!ownedCounts[up.id]) return;
+            var label = up.chip();
+            if (!label) return;
+            var s = document.createElement("span");
+            s.textContent = label;
+            upgradeChips.appendChild(s);
+            any = true;
+          });
+          upgradeChips.hidden = !any;
+        }
+
+        function ownedSummary() {
+          var parts = [];
+          UPGRADES.forEach(function (up) {
+            if (ownedCounts[up.id]) {
+              parts.push(up.name + (ownedCounts[up.id] > 1 ? " ×" + ownedCounts[up.id] : ""));
+            }
+          });
+          return parts.join(" · ");
+        }
+
+        /* ---------- sound (tiny synth, no files) ---------- */
+        function tone(freq, dur, type, vol, delay) {
+          if (!soundOn) return;
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            var t = audioCtx.currentTime + (delay || 0);
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = type || "sine";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(vol || 0.08, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + dur + 0.02);
+          } catch (e) { /* silence is also cozy */ }
+        }
+        function goodSound() { tone(520 + Math.min(streak, 12) * 35, 0.14, "sine", 0.07); }
+        function badSound() { tone(160, 0.28, "sawtooth", 0.05); tone(118, 0.32, "sawtooth", 0.045, 0.05); }
+        function endSound() { [523, 659, 784].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.08, i * 0.13); }); }
+
+        document.getElementById("soundBtn").addEventListener("click", function () {
+          soundOn = !soundOn;
+          this.textContent = soundOn ? "Sound on" : "Sound off";
+          this.setAttribute("aria-pressed", String(soundOn));
+          if (soundOn) tone(660, 0.1, "sine", 0.06);
+        });
+
+        /* ---------- cards ---------- */
+        function makeCard(data, isBad) {
+          var el = document.createElement("button");
+          el.type = "button";
+          el.className = "card" + (isBad ? " bad" : "");
+          el.setAttribute("aria-label", data.title);
+          el.innerHTML =
+            '<span class="art" aria-hidden="true"></span>' +
+            '<span class="text"><span class="title"></span><span class="sub"></span></span>' +
+            '<span class="pts"></span>';
+          el.querySelector(".art").textContent = data.icon;
+          el.querySelector(".art").style.setProperty("--tint", data.tint);
+          el.style.setProperty("--tint", data.tint);
+          el.querySelector(".title").textContent = data.title;
+          el.querySelector(".sub").textContent = rand(data.subs);
+          el.querySelector(".pts").textContent = isBad ? "−" + BAD_PTS + " · −3s" : "+" + data.pts;
+
+          var side = Math.random() < 0.5 ? 0 : 1;
+          var card = {
+            el: el, data: data, isBad: isBad,
+            y: feed.clientHeight + 16,
+            x: side ? 28 : 14,
+            tilt: (Math.random() * 1.4 - 0.7).toFixed(2),
+            dead: false
+          };
+          el.style.left = card.x + "px";
+          el.addEventListener("pointerdown", function (ev) {
+            ev.preventDefault();
+            tapCard(card, ev);
+          });
+          el.addEventListener("click", function (ev) {
+            if (ev.detail === 0) tapCard(card, ev); // keyboard Enter/Space
+          });
+          feed.appendChild(el);
+          cards.push(card);
+          positionCard(card);
+          return card;
+        }
+
+        function positionCard(card) {
+          card.el.style.transform = "translateY(" + card.y + "px) rotate(" + card.tilt + "deg)";
+        }
+
+        function removeCard(card) {
+          card.dead = true;
+          if (card.el.parentNode) card.el.parentNode.removeChild(card.el);
+          var i = cards.indexOf(card);
+          if (i >= 0) cards.splice(i, 1);
+        }
+
+        function clearCards() {
+          cards.slice().forEach(removeCard);
+          cards = [];
+        }
+
+        function spawn() {
+          if (Math.random() < badChanceNow()) makeCard(rand(BAD), true);
+          else makeCard(rand(GOOD), false);
+        }
+
+        function popText(x, y, text, cls) {
+          var p = document.createElement("div");
+          p.className = "pop " + cls;
+          p.textContent = text;
+          p.style.left = x + "px";
+          p.style.top = y + "px";
+          feed.appendChild(p);
+          setTimeout(function () { if (p.parentNode) p.parentNode.removeChild(p); }, 900);
+        }
+
+        function showToast(msg, nice) {
+          toastEl.textContent = msg;
+          toastEl.className = "toast on" + (nice ? " nice" : "");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.className = "toast"; }, 2100);
+        }
+
+        function updateHud() {
+          scoreEl.textContent = score;
+          var secs = Math.max(0, Math.ceil(remainingMs / 1000));
+          timeEl.textContent = secs;
+          timeEl.setAttribute("aria-label", secs + " seconds left");
+          timeEl.classList.toggle("urgent", secs <= 10 && state === "playing");
+          timerFill.style.width = Math.min(100, Math.max(0, (remainingMs / GAME_MS) * 100)) + "%";
+          timerFill.classList.toggle("urgent", secs <= 10);
+          var sf = speedFactor();
+          streakEl.textContent = "Combo ×" + streak + " · Speed ×" + sf.toFixed(2);
+          streakEl.classList.toggle("on", streak >= 2);
+          streakEl.classList.toggle("hot", sf >= 1.35);
+          levelBadge.textContent = "LV " + level;
+          xpFill.style.width = Math.min(100, (xp / xpNeed()) * 100) + "%";
+          xpText.textContent = xp + "/" + xpNeed() + " XP";
+        }
+
+        function tapCard(card, ev) {
+          if (state !== "playing" || card.dead || card.caught) return;
+          card.caught = true;
+          card.el.classList.add("caught");
+
+          var rect = feed.getBoundingClientRect();
+          var px = ev.clientX ? ev.clientX - rect.left : rect.width / 2;
+          var py = ev.clientY ? ev.clientY - rect.top : card.y + 50;
+
+          if (!card.isBad) {
+            streak += 1;
+            bestStreak = Math.max(bestStreak, streak);
+            goodTaps += 1;
+            var gained = card.data.pts + bonusPts;
+            score += gained;
+            xp += 1;
+            goodSound();
+            popText(px, py, "+" + gained, "good");
+            card.el.style.transition = "opacity .22s ease, transform .22s ease";
+            card.el.style.opacity = "0";
+            card.el.style.transform = "translateY(" + card.y + "px) scale(1.06) rotate(0deg)";
+            setTimeout(function () { removeCard(card); }, 230);
+            if (streak > 0 && streak % 8 === 0) {
+              score += comboBonus;
+              popText(rect.width / 2, 70, "Combo +" + comboBonus, "good");
+              showToast("Combo ×" + streak + " — and the feed just got faster. +" + comboBonus + " bonus.", true);
+              tone(880, 0.18, "triangle", 0.08, 0.05);
+            }
+            if (xp >= xpNeed()) levelUp();
+          } else if (shields > 0) {
+            shields -= 1;
+            renderChips();
+            tone(720, 0.16, "triangle", 0.08);
+            tone(960, 0.18, "triangle", 0.07, 0.07);
+            popText(px, py, "Blocked!", "good");
+            showToast("Snooze Shield blocked it. Combo ×" + streak + " survives.", true);
+            card.el.classList.add("shaking");
+            setTimeout(function () {
+              card.el.style.transition = "opacity .25s ease";
+              card.el.style.opacity = "0";
+              setTimeout(function () { removeCard(card); }, 260);
+            }, 380);
+          } else {
+            badTaps += 1;
+            streak = 0;
+            score = Math.max(0, score - BAD_PTS);
+            remainingMs = Math.max(0, remainingMs - BAD_TIME_MS);
+            badSound();
+            popText(px, py, "−" + BAD_PTS + " · −3s", "bad");
+            showToast(rand(card.data.lines), false);
+            flashEl.classList.remove("on");
+            void flashEl.offsetWidth;
+            flashEl.classList.add("on");
+            card.el.classList.add("shaking");
+            setTimeout(function () {
+              card.el.style.transition = "opacity .25s ease";
+              card.el.style.opacity = "0";
+              setTimeout(function () { removeCard(card); }, 260);
+            }, 380);
+            if (remainingMs <= 0) { updateHud(); endGame(); return; }
+          }
+          updateHud();
+        }
+
+        /* ---------- leveling up ---------- */
+        function levelUp() {
+          xp -= xpNeed();
+          level += 1;
+          state = "levelup";
+          if (rafId) cancelAnimationFrame(rafId);
+          [659, 784, 1047].forEach(function (f, i) { tone(f, 0.2, "triangle", 0.08, i * 0.11); });
+
+          document.getElementById("levelTitle").textContent = "Level " + level;
+          document.getElementById("levelWarning").textContent =
+            "Side effect: feed speed ×" + levelFactor().toFixed(2) +
+            " · bad cards +" + (level - 1) * 4 + "% more likely";
+          var owned = ownedSummary();
+          document.getElementById("ownedLine").textContent = owned
+            ? "Your upgrades: " + owned
+            : "Choose wisely. It only gets faster from here.";
+
+          var pool = UPGRADES.filter(function (up) {
+            return !(up.id === "forgiving" && forgiving);
+          });
+          // shuffle, take 3
+          for (var i = pool.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+          }
+          upgradeOptions.innerHTML = "";
+          pool.slice(0, 3).forEach(function (up) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "upgrade-option";
+            btn.innerHTML =
+              '<span class="u-icon" aria-hidden="true"></span>' +
+              '<span><span class="u-name"></span><span class="u-desc"></span></span>';
+            btn.querySelector(".u-icon").textContent = up.icon;
+            btn.querySelector(".u-name").textContent = up.name;
+            btn.querySelector(".u-desc").textContent = up.desc();
+            if (ownedCounts[up.id]) {
+              var tag = document.createElement("span");
+              tag.className = "u-owned";
+              tag.textContent = "Owned ×" + ownedCounts[up.id] + " · stacks";
+              btn.appendChild(tag);
+            }
+            btn.addEventListener("click", function () { chooseUpgrade(up); });
+            upgradeOptions.appendChild(btn);
+          });
+
+          levelScreen.hidden = false;
+          updateHud();
+          var first = upgradeOptions.querySelector("button");
+          if (first) first.focus();
+        }
+
+        function chooseUpgrade(up) {
+          if (state !== "levelup") return;
+          ownedCounts[up.id] = (ownedCounts[up.id] || 0) + 1;
+          var msg = up.apply();
+          renderChips();
+          levelScreen.hidden = true;
+          showToast(msg || (up.name + " acquired. Level " + level + " feed incoming — good luck."), true);
+          tone(880, 0.16, "triangle", 0.08);
+          state = "playing";
+          lastTs = null;
+          updateHud();
+          rafId = requestAnimationFrame(loop);
+        }
+
+        /* ---------- game loop ---------- */
+        function loop(ts) {
+          if (state !== "playing") return;
+          if (lastTs === null) lastTs = ts;
+          var dt = Math.min(ts - lastTs, 50); // clamp: tab-switches don't eat your minute
+          lastTs = ts;
+
+          remainingMs -= dt;
+          var progress = Math.min(1, Math.max(0, 1 - remainingMs / GAME_MS));
+          var sf = speedFactor();                        // combo × level multiplier
+          maxSpeedFactor = Math.max(maxSpeedFactor, sf);
+          phoneEl.style.setProperty("--heat", Math.min(1, (sf - 1) / 0.9).toFixed(3));
+          var speed = (150 + progress * 130) * sf;       // px per second
+          var spawnEvery = (920 - progress * 340) / Math.pow(sf, 0.8);
+
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) {
+            spawn();
+            spawnTimer = spawnEvery * (0.85 + Math.random() * 0.3);
+          }
+
+          for (var i = cards.length - 1; i >= 0; i--) {
+            var card = cards[i];
+            if (card.caught) continue;
+            card.y -= (speed * dt) / 1000;
+            if (card.y < -130) {
+              if (!card.isBad && streak > 0) {
+                streak = forgiving ? Math.floor(streak / 2) : 0;
+              }
+              removeCard(card);
+            } else {
+              positionCard(card);
+            }
+          }
+
+          var secs = Math.ceil(Math.max(0, remainingMs) / 1000);
+          if (secs !== lastWholeSec) {
+            lastWholeSec = secs;
+            if (secs <= 5 && secs > 0) tone(980, 0.07, "sine", 0.045);
+          }
+          updateHud();
+
+          if (remainingMs <= 0) { endGame(); return; }
+          rafId = requestAnimationFrame(loop);
+        }
+
+        function resetStats() {
+          score = 0; streak = 0; bestStreak = 0;
+          goodTaps = 0; badTaps = 0;
+          level = 1; xp = 0; maxSpeedFactor = 1;
+          bonusPts = 0; shields = 0; comboBonus = 20;
+          blanketCount = 0; forgiving = false; ownedCounts = {};
+          remainingMs = GAME_MS;
+          lastWholeSec = 60;
+          spawnTimer = 250;
+          lastTs = null;
+          phoneEl.style.setProperty("--heat", "0");
+          renderChips();
+        }
+
+        function startGame() {
+          clearCards();
+          resetStats();
+          startScreen.hidden = true;
+          overScreen.hidden = true;
+          levelScreen.hidden = true;
+          toastEl.className = "toast";
+          updateHud();
+
+          state = "countdown";
+          countdownEl.hidden = false;
+          var n = 3;
+          var step = function () {
+            if (n > 0) {
+              countNum.textContent = n;
+              countNum.style.animation = "none";
+              void countNum.offsetWidth;
+              countNum.style.animation = "";
+              tone(540, 0.09, "sine", 0.05);
+              n -= 1;
+              setTimeout(step, 560);
+            } else {
+              countdownEl.hidden = true;
+              state = "playing";
+              lastTs = null;
+              tone(840, 0.14, "triangle", 0.07);
+              rafId = requestAnimationFrame(loop);
+            }
+          };
+          step();
+        }
+
+        function endGame() {
+          if (state !== "playing") return;
+          state = "over";
+          if (rafId) cancelAnimationFrame(rafId);
+          remainingMs = 0;
+          updateHud();
+          endSound();
+
+          var rank = RANKS[RANKS.length - 1];
+          for (var i = 0; i < RANKS.length; i++) {
+            if (score >= RANKS[i].min) { rank = RANKS[i]; break; }
+          }
+          document.getElementById("rank").textContent = rank.name;
+          document.getElementById("finalScore").textContent = score;
+          var owned = ownedSummary();
+          document.getElementById("verdict").textContent =
+            rank.verdict + " Reached level " + level +
+            " at a top speed of ×" + maxSpeedFactor.toFixed(2) +
+            (owned ? " with " + owned + "." : ".");
+          document.getElementById("statGood").textContent = goodTaps;
+          document.getElementById("statBad").textContent = badTaps;
+          document.getElementById("statStreak").textContent = bestStreak;
+          document.getElementById("statLevel").textContent = level;
+
+          var bestLine = document.getElementById("bestLine");
+          if (sessionBest === null || score > sessionBest) {
+            sessionBest = score;
+            bestLine.textContent = "New best this session. The feed is impressed.";
+          } else {
+            bestLine.textContent = "Best this session: " + sessionBest + " points.";
+          }
+
+          setTimeout(function () { overScreen.hidden = false; }, 450);
+        }
+
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("restartBtn").addEventListener("click", startGame);
+
+        /* Decorative preview cards behind the start screen */
+        resetStats();
+        updateHud();
+        [GOOD[1], BAD[0], GOOD[0], GOOD[3]].forEach(function (data, i) {
+          var isBad = BAD.indexOf(data) >= 0;
+          var card = makeCard(data, isBad);
+          card.el.tabIndex = -1;
+          card.el.setAttribute("aria-hidden", "true");
+          card.el.style.pointerEvents = "none";
+          card.y = 40 + i * 128;
+          positionCard(card);
+        });
+      })();
+    </script>
+  </body>
+</html>
