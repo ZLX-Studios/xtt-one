@@ -13,6 +13,11 @@
     ?article=direct57/direct:index  -> cinematic direct57 article, styled like the main page
     anything else / no article      -> the boring XTT page: black on white
 
+  Both modes get a slim black top bar: hamburger on the left, XTT logo
+  centered. The hamburger opens the modern black sidebar — docs navigation,
+  on-this-page links for direct57, XTT links. Close it with the X, the
+  backdrop, or Escape.
+
   Logo: on the live site it sits next to this file (xtt-logo-transparent.png);
   in the Muse artifact preview it lives under assets/. The script below picks
   the right path for wherever the page is being served from.
@@ -203,20 +208,277 @@
   .boring .meta { font-size: 13px; color: #555555; }
   .boring code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .94em; }
 
+  /* ============ TOP BAR + SIDEBAR — both modes ============ */
+  .direct-wrap { padding-top: calc(98px + env(safe-area-inset-top, 0px)); }
+  .direct .crumb { margin-top: 0; }
+  .direct section { scroll-margin-top: calc(80px + env(safe-area-inset-top, 0px)); }
+  .boring-wrap { padding-top: calc(88px + env(safe-area-inset-top, 0px)); }
+  .boring h1 { margin-top: 0; }
+
+  #topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 65;
+    height: calc(52px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    background: #050506;
+    border-bottom: 1px solid rgba(155,140,255,.28);
+    display: flex;
+    align-items: center;
+  }
+  .topbar-brand {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + env(safe-area-inset-top, 0px) / 2);
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    pointer-events: none;
+  }
+  /* ID selector so boring mode's black-logo filter and direct mode's
+     larger logo height never reach the bar — white on black, always. */
+  #topbar .logo { height: 26px; width: auto; display: block; filter: none; }
+  .topbar-brand .docs-word {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    color: #cfc8ff;
+  }
+  #menu-button {
+    margin-left: 8px;
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background .25s ease;
+  }
+  #menu-button span {
+    display: block;
+    width: 19px; height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: width .25s ease;
+  }
+  #menu-button span:nth-child(2) { width: 13px; align-self: center; margin-right: 6px; }
+  #menu-button:hover { background: rgba(155,140,255,.16); }
+  #menu-button:hover span:nth-child(2) { width: 19px; margin-right: 0; }
+  #menu-button:focus-visible { outline: 2px solid #9b8cff; outline-offset: 2px; }
+
+  #sidebar-backdrop {
+    position: fixed; inset: 0;
+    z-index: 70;
+    background: rgba(2,2,6,.58);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  #sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  #sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 80;
+    width: min(324px, 88vw);
+    background: linear-gradient(180deg, #0b0a14 0%, #050506 38%);
+    color: #f4f2ff;
+    border-right: 1px solid rgba(155,140,255,.28);
+    box-shadow: 30px 0 80px rgba(0,0,0,.5);
+    transform: translateX(-106%);
+    visibility: hidden;
+    transition: transform .45s cubic-bezier(.22,.8,.24,1), visibility 0s linear .45s;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  #sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform .45s cubic-bezier(.22,.8,.24,1);
+  }
+  .sidebar-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: max(20px, env(safe-area-inset-top, 0px)) 20px 18px;
+    border-bottom: 1px solid rgba(155,140,255,.16);
+  }
+  .sidebar-head .logo { height: 30px; width: auto; display: block; }
+  .sidebar-head .docs-word {
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: .04em;
+    color: #cfc8ff;
+  }
+  #sidebar-close {
+    margin-left: auto;
+    width: 40px; height: 40px;
+    flex: none;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.16);
+    background: transparent;
+    color: #ffffff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .25s ease, background .25s ease, transform .25s ease;
+  }
+  #sidebar-close:hover { border-color: #9b8cff; background: rgba(155,140,255,.14); transform: rotate(90deg); }
+  #sidebar-close:focus-visible { outline: 2px solid #9b8cff; outline-offset: 3px; }
+  .sidebar-nav { padding: 22px 16px 8px; }
+  .sidebar-label {
+    margin: 0 8px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #77718f;
+  }
+  .sidebar-group { margin-bottom: 30px; }
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 14px;
+    margin-bottom: 4px;
+    border-radius: 13px;
+    color: #d9d4f7;
+    font-size: 15.5px;
+    font-weight: 550;
+    text-decoration: none;
+    transition: background .22s ease, color .22s ease, transform .22s ease;
+  }
+  .sidebar-link:hover { background: rgba(155,140,255,.12); color: #ffffff; transform: translateX(3px); }
+  .sidebar-link:focus-visible { outline: 2px solid #9b8cff; outline-offset: 2px; }
+  .sidebar-link .dot {
+    width: 7px; height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: rgba(155,140,255,.35);
+    transition: background .22s ease, box-shadow .22s ease;
+  }
+  .sidebar-link.active { background: rgba(155,140,255,.18); color: #ffffff; }
+  .sidebar-link.active .dot { background: #9b8cff; box-shadow: 0 0 12px rgba(155,140,255,.9); }
+  .sidebar-link .ext { margin-left: auto; color: #77718f; font-size: 13px; }
+  .sidebar-link .sub {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 450;
+    color: #8f8aa8;
+    margin-top: 1px;
+  }
+  .sidebar-foot {
+    margin-top: auto;
+    padding: 18px 24px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    border-top: 1px solid rgba(155,140,255,.16);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #77718f;
+  }
+  .sidebar-foot .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #8f8aa8; }
+  /* The drawer keeps its own colors in both modes — boring mode's blue links
+     and black-logo filter, and direct mode's paragraph styling, stop here. */
+  #sidebar .logo { filter: none; }
+  #sidebar a.sidebar-link { color: #d9d4f7; }
+  #sidebar a.sidebar-link:hover,
+  #sidebar a.sidebar-link.active { color: #ffffff; }
+  #sidebar p.sidebar-label {
+    font-size: 11px;
+    line-height: 1.4;
+    color: #77718f;
+    max-width: none;
+  }
+
   [hidden] { display: none !important; }
 
   @media (prefers-reduced-motion: reduce) {
     .direct h1 { animation: none; }
     .direct .back::before { transition: none; }
+    #sidebar, #sidebar-backdrop, #menu-button, #menu-button span,
+    #sidebar-close, .sidebar-link { transition: none; }
+    #sidebar-close:hover, .sidebar-link:hover, #menu-button:hover { transform: none; }
   }
 </style>
 </head>
 <body>
 
+<!-- ================= TOP BAR + SIDEBAR ================= -->
+<header id="topbar">
+  <button id="menu-button" type="button" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="topbar-brand">
+    <img class="logo" data-logo alt="XTT">
+    <span class="docs-word">Docs</span>
+  </div>
+</header>
+<div id="sidebar-backdrop" aria-hidden="true"></div>
+<aside id="sidebar" aria-label="XTT Docs navigation" inert>
+  <div class="sidebar-head">
+    <img class="logo" data-logo alt="XTT">
+    <span class="docs-word">Docs</span>
+    <button id="sidebar-close" type="button" aria-label="Close navigation menu">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+        <path d="M1.5 1.5l12 12M13.5 1.5l-12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-group">
+      <p class="sidebar-label">Documentation</p>
+      <a class="sidebar-link" data-nav="index" href="?">
+        <span class="dot"></span>
+        <span>XTT Docs<span class="sub">All articles</span></span>
+      </a>
+      <a class="sidebar-link" data-nav="direct" href="?article=direct57/direct:index">
+        <span class="dot"></span>
+        <span>direct57<span class="sub">The redirect link system</span></span>
+      </a>
+    </div>
+    <div class="sidebar-group" id="sidebar-toc" hidden>
+      <p class="sidebar-label">On this page</p>
+      <a class="sidebar-link" href="#how-it-works"><span class="dot"></span><span>How it works</span></a>
+      <a class="sidebar-link" href="#no-target"><span class="dot"></span><span>No target, no dead end</span></a>
+      <a class="sidebar-link" href="#free-forever"><span class="dot"></span><span>The Free Forever exception</span></a>
+    </div>
+    <div class="sidebar-group">
+      <p class="sidebar-label">XTT</p>
+      <a class="sidebar-link" href="https://xtt.one">
+        <span class="dot"></span><span>xtt.one</span><span class="ext">&#8599;</span>
+      </a>
+      <a class="sidebar-link" href="https://chat.xtt.one">
+        <span class="dot"></span><span>XTTCHAT</span><span class="ext">&#8599;</span>
+      </a>
+      <a class="sidebar-link" href="https://xtt.one/direct">
+        <span class="dot"></span><span>direct57</span><span class="ext">&#8599;</span>
+      </a>
+      <a class="sidebar-link" href="https://xtt.one/create">
+        <span class="dot"></span>
+        <span>XTTCREATE<span class="sub">Coming soon</span></span>
+        <span class="ext">&#8599;</span>
+      </a>
+    </div>
+  </nav>
+  <div class="sidebar-foot">
+    <span class="mono">docs.xtt.one/read/</span><br>
+    Free Forever — except direct57.
+  </div>
+</aside>
+
 <!-- ================= DIRECT57 ARTICLE ================= -->
 <canvas id="snow" hidden aria-hidden="true"></canvas>
 <main class="direct-wrap" id="direct-article" hidden>
-  <img class="logo" data-logo alt="XTT">
   <p class="crumb">XTT Docs &nbsp;/&nbsp; <b>direct57</b></p>
   <h1>direct57</h1>
   <p class="lead">
@@ -224,7 +486,7 @@
     behind <strong>direct.xtt.one</strong>. One short XTT link in, one destination out.
   </p>
 
-  <section>
+  <section id="how-it-works">
     <h2>How it works</h2>
     <p>
       Every direct57 link lives at <code>direct.xtt.one/&lt;slug&gt;</code>. Open one and
@@ -241,7 +503,7 @@
     </p>
   </section>
 
-  <section>
+  <section id="no-target">
     <h2>No target, no dead end</h2>
     <p>
       Open <code>direct.xtt.one</code> with no slug — or with a slug that doesn't exist —
@@ -258,7 +520,7 @@
     </p>
   </section>
 
-  <section>
+  <section id="free-forever">
     <h2>The Free Forever exception</h2>
     <p>
       XTT is <strong>Free Forever</strong> — that's the deal, and it isn't changing.
@@ -277,7 +539,6 @@
 
 <!-- ================= BORING ARTICLE ================= -->
 <main class="boring-wrap" id="boring-article" hidden>
-  <img class="logo" data-logo alt="XTT">
   <h1 id="boring-title">XTT Docs</h1>
   <div id="boring-body"></div>
   <hr>
@@ -303,7 +564,7 @@
 
   if (article.indexOf('direct:index') !== -1) {
     /* ---- Cinematic direct57 article ---- */
-    document.body.className = 'direct';
+    document.body.classList.add('direct');
     document.title = 'direct57 — XTT Docs';
     document.getElementById('direct-article').hidden = false;
 
@@ -355,7 +616,7 @@
     }
   } else {
     /* ---- The boring XTT page ---- */
-    document.body.className = 'boring';
+    document.body.classList.add('boring');
     document.getElementById('boring-article').hidden = false;
     var titleEl = document.getElementById('boring-title');
     var bodyEl = document.getElementById('boring-body');
@@ -400,6 +661,64 @@
       p3.appendChild(home);
       bodyEl.appendChild(p3);
     }
+  }
+  /* ---- Sidebar drawer (both modes) ---- */
+  var menuButton = document.getElementById('menu-button');
+  var sidebar = document.getElementById('sidebar');
+  var backdrop = document.getElementById('sidebar-backdrop');
+  var closeButton = document.getElementById('sidebar-close');
+  var sidebarOpen = false;
+
+  /* Mark the current article, and show the table of contents for direct57. */
+  var isDirect = article.indexOf('direct:index') !== -1;
+  if (isDirect) document.getElementById('sidebar-toc').hidden = false;
+  var navLinks = sidebar.querySelectorAll('[data-nav]');
+  for (var n = 0; n < navLinks.length; n++) {
+    var key = navLinks[n].getAttribute('data-nav');
+    if ((key === 'direct' && isDirect) || (key === 'index' && !article)) {
+      navLinks[n].classList.add('active');
+      navLinks[n].setAttribute('aria-current', 'page');
+    }
+  }
+
+  function setSidebar(open) {
+    sidebarOpen = open;
+    sidebar.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    menuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuButton.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    if (open) {
+      sidebar.removeAttribute('inert');
+      document.body.style.overflow = 'hidden';
+      closeButton.focus();
+    } else {
+      sidebar.setAttribute('inert', '');
+      document.body.style.overflow = '';
+      menuButton.focus();
+    }
+  }
+  menuButton.addEventListener('click', function () { setSidebar(!sidebarOpen); });
+  closeButton.addEventListener('click', function () { setSidebar(false); });
+  backdrop.addEventListener('click', function () { setSidebar(false); });
+  document.addEventListener('keydown', function (e) {
+    if (!sidebarOpen) return;
+    if (e.key === 'Escape') { setSidebar(false); return; }
+    if (e.key === 'Tab') {
+      var focusables = sidebar.querySelectorAll('a[href], button:not([disabled])');
+      var visible = [];
+      for (var k = 0; k < focusables.length; k++) {
+        if (focusables[k].offsetParent !== null) visible.push(focusables[k]);
+      }
+      if (!visible.length) return;
+      var first = visible[0], last = visible[visible.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  /* In-page anchors close the drawer so the section is visible. */
+  var tocLinks = sidebar.querySelectorAll('a[href^="#"]');
+  for (var t = 0; t < tocLinks.length; t++) {
+    tocLinks[t].addEventListener('click', function () { setSidebar(false); });
   }
 })();
 </script>
