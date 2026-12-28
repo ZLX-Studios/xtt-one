@@ -1,8 +1,8 @@
 {
-  "versionCode": 24,
-  "versionName": "x2.0.4",
+  "versionCode": 25,
+  "versionName": "x2.0.5",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 4,
+  "updaterVersionCode": 5,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.0.4 — XTT Launcher asks to appear over other apps, and stays in front for the whole update."
+  "notes": "Paper Clash x2.0.5 \u2014 XTT Launcher gets the Docs look, downloads happen in the launcher, overlay fully opaque."
 }
