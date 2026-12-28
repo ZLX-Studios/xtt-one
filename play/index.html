@@ -534,13 +534,14 @@
           url: "https://xtt.one/games/scheduled-scrolling/"
         },
         {
-          title: "Project ???",
-          desc: "Something is being built in the XTT lab. It is not ready to show its face yet.",
-          genre: "Mystery",
-          meta: "In the lab",
-          status: "soon",
+          title: "Paper.io",
+          desc: "Claim territory, cut off rivals, don't cross your own tail. The classic, preserved by the Internet Archive. Credits to the Internet Archive for keeping this one alive.",
+          genre: "Arcade · Territory",
+          meta: "Via Internet Archive",
+          status: "live",
           shelf: "xtt",
-          art: "mystery1"
+          art: "paper",
+          url: "https://xtt.one/games/paper-io/"
         },
         {
           title: "Project ???",
@@ -593,6 +594,14 @@
           '<path d="M196 120c-14 10-14 26 0 36" fill="none" stroke="#6ee7ff" stroke-width="4" stroke-linecap="round"/>' +
           '<path d="M444 250c14 10 14 26 0 36" fill="none" stroke="#6ee7ff" stroke-width="4" stroke-linecap="round"/>' +
           '</svg>',
+        paper:
+          '<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+          '<rect width="640" height="360" fill="#f4f6fb"/>' +
+          '<g stroke="#dbe3f2" stroke-width="2">' + Array.from({length:16},function(_,i){return '<path d="M'+(i*42)+' 0v360M0 '+(i*42)+'h640"/>';}).join("") + '</g>' +
+          '<path d="M90 260 L90 110 L300 110 L300 210 L430 210 L430 90 L560 90 L560 280 L90 280 Z" fill="#9b8cff" opacity=".85"/>' +
+          '<path d="M300 210 L430 210 L430 90" fill="none" stroke="#6d5cff" stroke-width="18" stroke-linejoin="round"/>' +
+          '<rect x="418" y="78" width="26" height="26" rx="6" fill="#17102e"/>' +
+          '<text x="320" y="330" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="34" fill="#17102e">PAPER.IO</text></svg>',
         mystery1: mysteryArt("#2a1e63", "#150f38", "#9b8cff"),
         mystery2: mysteryArt("#123a4d", "#0a1c2c", "#6ee7ff"),
         mystery3: mysteryArt("#4d1e42", "#2a0f26", "#ff7ad9")

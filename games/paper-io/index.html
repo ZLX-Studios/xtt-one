@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- FUCK YEAH, XTT. If you're reading the source, congrats, you nosy shit. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paper.io — XTTPLAY</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+#bar{position:fixed;inset:0 0 auto 0;height:52px;background:#191919;display:flex;align-items:center;gap:14px;padding:0 16px;z-index:5;border-bottom:1px solid #9b8cff55}
+#bar a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.08em}#bar span{color:#c9bfff;font-size:13px}
+#frame{position:fixed;inset:52px 0 0 0;width:100%;height:calc(100% - 52px);border:0;background:#fff}
+#loader{position:fixed;inset:52px 0 0 0;background:#000;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s;text-align:center;padding:24px}
+#loader.done{opacity:0;pointer-events:none}
+.logo{font-size:clamp(38px,10vw,84px);font-weight:900;font-style:italic;letter-spacing:-.04em}
+.logo i{color:#9b8cff;font-style:italic}
+.ring{width:64px;height:64px;border-radius:50%;border:6px solid #2a214d;border-top-color:#9b8cff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#status{color:#c9bfff;min-height:1.4em}
+.credit{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000c;padding:8px 14px;font-size:12px;color:#ddd;text-align:center}
+.credit a{color:#9b8cff}
+@media(prefers-reduced-motion:reduce){.ring{animation-duration:2s}}
+</style></head><body>
+<div id="bar"><a href="https://xtt.one/play/">← XTTPLAY</a><span>PAPER.IO</span></div>
+<div id="loader"><div class="logo">PAPER<i>.io</i></div><div class="ring"></div><div id="status">Loading from the Internet Archive…</div><small>Free forever. No paywall bullshit.</small></div>
+<iframe id="frame" title="Paper.io" src="https://web.archive.org/web/20240424130410/https://paper-io.com/" allow="fullscreen; autoplay" allowfullscreen loading="eager"></iframe>
+<div class="credit">Credits to the <a href="https://web.archive.org/" target="_blank" rel="noopener">Internet Archive</a> for preserving Paper.io (archived 2024-04-24). Game belongs to its original creators.</div>
+<script>
+/* fuck compatibility */
+var f=document.getElementById('frame'),l=document.getElementById('loader'),s=document.getElementById('status'),done=false;
+function finish(){if(done)return;done=true;l.classList.add('done');}
+f.addEventListener('load',function(){s.textContent='Loaded. Claim some fucking territory.';setTimeout(finish,500);});
+setTimeout(function(){if(!done)s.textContent='Archive is taking its sweet time… still loading.';},8000);
+setTimeout(finish,25000);
+</script></body></html>
