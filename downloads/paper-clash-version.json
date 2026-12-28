@@ -1,6 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "x2.0.1",
+  "versionCode": 23,
+  "versionName": "x2.0.3",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "notes": "Paper Clash x2.0.1 \u2014 XTT Updater: updates install in-app, no browser."
+  "updaterVersionCode": 3,
+  "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
+  "notes": "Paper Clash x2.0.3 — XTT Launcher required: one launcher for every XTT app, download and update."
 }
