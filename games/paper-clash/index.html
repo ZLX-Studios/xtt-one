@@ -10,7 +10,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 /* ================= PAPER CLASH x2.0 =================
-   FUCK YEAH, XTT. If you're reading the source, congrats, you nosy shit.
+   XTT. If you're reading the source, congrats, you curious soul.
    Clean rewrite. No faces anywhere. Ever. That was the deal. */
 :root{color-scheme:only light;--grey:#191919;--violet:#7c3aed;--violet2:#9b8cff;--yellow:#ffd21f;--ink:#17233b;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -251,7 +251,7 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
     /* register the service worker, live domain only — not file://, not previews */
     if('serviceWorker' in navigator && location.protocol==='https:' &&
        (location.hostname==='xtt.one'||location.hostname==='www.xtt.one')){
-      navigator.serviceWorker.register('/sw.js').catch(function(){/* shit happens */});
+      navigator.serviceWorker.register('/sw.js').catch(function(){/* things happen */});
     }
     var overlay=null;
     function build(){
@@ -306,7 +306,7 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
         '<path d="M2.5 9a15 15 0 0 1 4.4-2.7"/><path d="M12 5.6c3.3.1 6.5 1.1 9.5 3"/>'+
         '<circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>'+
         '<h1>OFFLINE</h1>'+
-        '<p>Connection dropped. No bullshit either — <b>we\'ll be back the second your signal is.</b></p>'+
+        '<p>Connection dropped. No nonsense either — <b>we\'ll be back the second your signal is.</b></p>'+
         '<button type="button">RETRY</button>';
       overlay.querySelector('button').addEventListener('click',function(){
         var b=this;b.classList.add('filling');
@@ -319,7 +319,7 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
       return overlay;
     }
     function show(){build();requestAnimationFrame(function(){overlay.classList.add('show');});
-      console.log('%cOFFLINE. Connection dropped, shit happens.','color:#9b8cff;font-size:16px');}
+      console.log('%cOFFLINE. Connection dropped, things happen.','color:#9b8cff;font-size:16px');}
     function hide(){if(overlay)overlay.classList.remove('show');}
     function sync(){if(navigator.onLine){hide();}else{show();}}
     window.addEventListener('offline',show);
@@ -327,7 +327,7 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
     if(document.readyState==='loading'){
       document.addEventListener('DOMContentLoaded',sync);
     }else{sync();}
-  }catch(e){/* never let the offline screen break the actual fucking page */}
+  }catch(e){/* never let the offline screen break the actual page */}
 })();
 </script>
 <script>
@@ -871,7 +871,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=PaperSim;
 /* ================================================================
    PAPER CLASH x2.0 — APP
    Menu / accounts / economy / audio / input / net / render glue.
-   fuck compatibility, fuck dead buttons, every button does a thing.
+   compatibility is optional, heck dead buttons, every button does a thing.
    ================================================================ */
 var $=function(id){return document.getElementById(id);};
 var clamp=PaperSim.clamp, angDiff=PaperSim.angDiff;
