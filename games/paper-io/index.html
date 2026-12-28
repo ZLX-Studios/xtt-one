@@ -4,29 +4,66 @@
 <title>Paper.io — XTTPLAY</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
-#bar{position:fixed;inset:0 0 auto 0;height:52px;background:#191919;display:flex;align-items:center;gap:14px;padding:0 16px;z-index:5;border-bottom:1px solid #9b8cff55}
-#bar a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.08em}#bar span{color:#c9bfff;font-size:13px}
-#frame{position:fixed;inset:52px 0 0 0;width:100%;height:calc(100% - 52px);border:0;background:#fff}
-#loader{position:fixed;inset:52px 0 0 0;background:#000;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s;text-align:center;padding:24px}
-#loader.done{opacity:0;pointer-events:none}
-.logo{font-size:clamp(38px,10vw,84px);font-weight:900;font-style:italic;letter-spacing:-.04em}
-.logo i{color:#9b8cff;font-style:italic}
-.ring{width:64px;height:64px;border-radius:50%;border:6px solid #2a214d;border-top-color:#9b8cff;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-#status{color:#c9bfff;min-height:1.4em}
-.credit{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000c;padding:8px 14px;font-size:12px;color:#ddd;text-align:center}
+#bar{position:fixed;inset:0 0 auto 0;height:52px;background:#191919;display:flex;align-items:center;gap:14px;padding:0 16px;z-index:7;border-bottom:1px solid #9b8cff55}
+#bar a{color:#fff;text-decoration:none;font-weight:800;letter-spacing:.08em}#bar span{color:#c9bfff;font-size:13px;letter-spacing:.2em}
+#frame{position:fixed;inset:52px 0 34px 0;width:100%;height:calc(100% - 86px);border:0;background:#0b0820;opacity:0;transition:opacity .8s}
+#frame.show{opacity:1}
+#loader{position:fixed;inset:52px 0 34px 0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px;transition:opacity .7s,visibility .7s;
+background:radial-gradient(700px 420px at 50% 30%,#3b2a8f66,transparent 65%),linear-gradient(#ffffff10 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px),#05030f;background-size:auto,42px 42px,42px 42px,auto}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none}
+.logo{font-size:clamp(44px,11vw,92px);font-weight:900;font-style:italic;letter-spacing:-.04em;line-height:.95;text-shadow:0 0 34px #9b8cff88}
+.logo i{color:#9b8cff}
+.territory{width:min(420px,84vw);height:150px;position:relative}
+.territory svg{width:100%;height:100%;overflow:visible}
+.fill{fill:#9b8cff;opacity:.9;transform-origin:50% 100%;animation:claim 2.4s ease-in-out infinite alternate}
+.trail{fill:none;stroke:#c9bfff;stroke-width:10;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;animation:trail 2.4s ease-in-out infinite alternate}
+.cube{fill:#fff;filter:drop-shadow(0 0 10px #9b8cff);animation:cube 2.4s ease-in-out infinite alternate}
+@keyframes claim{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+@keyframes trail{to{stroke-dashoffset:0}}
+@keyframes cube{from{transform:translate(0,54px)}to{transform:translate(238px,-34px)}}
+.track{width:min(420px,84vw);height:10px;background:#ffffff1c;border-radius:99px;overflow:hidden}
+#fillBar{height:100%;width:4%;background:linear-gradient(90deg,#6d5cff,#c9bfff);border-radius:99px;transition:width .5s;box-shadow:0 0 18px #9b8cff}
+#pct{font-weight:900;font-size:28px}#status{color:#c9bfff;min-height:1.4em}
+.tips{color:#ffffff99;font-size:13px;max-width:420px}
+.actions{display:none;gap:10px;flex-wrap:wrap;justify-content:center}
+.actions.show{display:flex}
+.actions a,.actions button{background:#9b8cff;color:#120d2e;border:0;border-radius:99px;padding:11px 18px;font-weight:900;text-decoration:none;cursor:pointer}
+.credit{position:fixed;left:0;right:0;bottom:0;height:34px;z-index:7;background:#000;display:flex;align-items:center;justify-content:center;padding:4px 14px;font-size:12px;color:#ddd;text-align:center}
 .credit a{color:#9b8cff}
-@media(prefers-reduced-motion:reduce){.ring{animation-duration:2s}}
+@media(prefers-reduced-motion:reduce){.fill,.trail,.cube{animation-duration:6s}}
 </style></head><body>
 <div id="bar"><a href="https://xtt.one/play/">← XTTPLAY</a><span>PAPER.IO</span></div>
-<div id="loader"><div class="logo">PAPER<i>.io</i></div><div class="ring"></div><div id="status">Loading from the Internet Archive…</div><small>Free forever. No paywall bullshit.</small></div>
-<iframe id="frame" title="Paper.io" src="https://web.archive.org/web/20240424130410/https://paper-io.com/" allow="fullscreen; autoplay" allowfullscreen loading="eager"></iframe>
+<iframe id="frame" title="Paper.io" src="https://web.archive.org/web/20240424130410if_/https://paper-io.com/" allow="fullscreen; autoplay" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div id="loader" aria-live="polite">
+<div class="logo">PAPER<i>.io</i></div>
+<div class="territory"><svg viewBox="0 0 420 150"><path class="fill" d="M30 140 L30 60 L190 60 L190 105 L390 105 L390 140 Z"/><path class="trail" d="M55 118 L55 42 L205 42 L205 88 L330 88"/><rect class="cube" x="48" y="82" width="24" height="24" rx="5"/></svg></div>
+<div id="pct">0%</div><div class="track"><div id="fillBar"></div></div>
+<div id="status">Digging Paper.io out of the Internet Archive…</div>
+<div class="tips">Tip: don't cross your own tail. That's how empires die.</div>
+<div class="actions" id="actions"><button id="retry" type="button">Retry load</button><a href="https://web.archive.org/web/20240424130410/https://paper-io.com/" target="_blank" rel="noopener">Open archive directly</a></div>
+</div>
 <div class="credit">Credits to the <a href="https://web.archive.org/" target="_blank" rel="noopener">Internet Archive</a> for preserving Paper.io (archived 2024-04-24). Game belongs to its original creators.</div>
 <script>
 /* fuck compatibility */
-var f=document.getElementById('frame'),l=document.getElementById('loader'),s=document.getElementById('status'),done=false;
-function finish(){if(done)return;done=true;l.classList.add('done');}
-f.addEventListener('load',function(){s.textContent='Loaded. Claim some fucking territory.';setTimeout(finish,500);});
-setTimeout(function(){if(!done)s.textContent='Archive is taking its sweet time… still loading.';},8000);
-setTimeout(finish,25000);
+var f=document.getElementById('frame'),l=document.getElementById('loader'),s=document.getElementById('status'),
+pct=document.getElementById('pct'),bar=document.getElementById('fillBar'),actions=document.getElementById('actions'),
+start=Date.now(),loaded=false,progress=0;
+var lines=['Digging Paper.io out of the Internet Archive…','Claiming territory…','Warming up the cube…','Polishing the grid…','Almost there, shithead…'];
+var tick=setInterval(function(){
+  var cap=loaded?100:92;
+  progress=Math.min(cap,progress+(loaded?9:Math.random()*5+1.5));
+  pct.textContent=Math.floor(progress)+'%';bar.style.width=progress+'%';
+  if(!loaded)s.textContent=lines[Math.min(lines.length-1,Math.floor(progress/22))];
+  if(progress>=100){clearInterval(tick);s.textContent='Loaded. Claim some fucking territory.';
+    setTimeout(function(){f.classList.add('show');l.classList.add('done');},450);}
+},220);
+f.addEventListener('load',function(){
+  /* give the game itself a beat to paint before revealing it — no white flash */
+  setTimeout(function(){loaded=true;},1800);
+});
+setTimeout(function(){if(!loaded){s.textContent='Archive is slow as shit today. Still trying…';actions.classList.add('show');}},14000);
+document.getElementById('retry').addEventListener('click',function(){
+  actions.classList.remove('show');loaded=false;progress=0;
+  f.src='https://web.archive.org/web/20240424130410if_/https://paper-io.com/?retry='+Date.now();
+});
 </script></body></html>
