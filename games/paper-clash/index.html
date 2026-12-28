@@ -86,7 +86,7 @@ var W=120,H=120,TOTAL=W*H,SPEED=7.2;
 var SKINS=[
  {c:'#ff4757',p:'solid'},{c:'#ffa502',p:'stripes'},{c:'#2ed573',p:'dots'},{c:'#1e90ff',p:'checker'},
  {c:'#9b5cff',p:'solid'},{c:'#ff5ca8',p:'dots'},{c:'#00c2c7',p:'stripes'},{c:'#ffd32a',p:'checker'}];
-var BOTNAMES=['CubeLord','NoScopeNina','SirClaimsALot','PixelPete','TrailBlazer','Granny','xX_Sniper_Xx','Blob','CaptainLoop','Dizzy'];
+var BOTNAMES=['CubeLord','NoScopeNina','SirClaimsALot','PixelPete','TrailBlazer','Granny','xX_Sniper_Xx','Blob','CaptainLoop','Dizzy','VoidWalker','LagKing','SquareUp','NoobSlayer99','TurboTurtle','GhostByte','MegaMole','ChaosCube','SirLoops','Waffle'];var namePool=[];
 var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 var mini=document.getElementById('mini'),mctx=mini.getContext('2d');
 var owner=new Int16Array(TOTAL),trail=new Int16Array(TOTAL);
@@ -190,7 +190,7 @@ function botThink(e,dt){
  if(scored[0]&&scored[0].score>-50){e.ndx=scored[0].d[0];e.ndy=scored[0].d[1];}
 }
 function stepEntity(e,dt){
- if(!e.alive){if(!e.isPlayer){e.respawn-=dt;if(e.respawn<=0){var s=findSpawn();if(s)spawn(e,s[0],s[1],7);else e.respawn=2;}}return;}
+ if(!e.alive){if(!e.isPlayer){e.respawn-=dt;if(e.respawn<=0){var s=findSpawn();if(s){var usedNames=entities.map(function(x){return x.name;});var fresh=BOTNAMES.filter(function(n){return usedNames.indexOf(n)<0;});e.name=fresh.length?fresh[Math.floor(Math.random()*fresh.length)]:'Player'+Math.floor(Math.random()*900+100);e.skin=SKINS[Math.floor(Math.random()*SKINS.length)];spawn(e,s[0],s[1],7);feed(e.name+' joined the arena');}else e.respawn=2;}}return;}
  if(!e.isPlayer)botThink(e,dt);
  /* apply queued turn when near cell center */
  var cx=Math.floor(e.x),cy=Math.floor(e.y);
