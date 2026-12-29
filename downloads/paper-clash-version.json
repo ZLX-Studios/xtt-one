@@ -1,1 +1,8 @@
-{"apkUrl":"https://xtt.one/downloads/one.paper-clash.xtt.apk","notes":"Paper Clash x2.2 — quality overhaul: smooth movement and camera, solid territory, clean HUD, competent bots, faster rendering. XTT Launcher background editor and Redesigned Home Screen included.","updaterApkUrl":"https://xtt.one/downloads/one.update.xtt.apk","updaterVersionCode":14,"versionCode":35,"versionName":"x2.2.0"}
+{
+  "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
+  "notes": "Paper Clash x2.2.1 \u2014 XTT Launcher splash refined: smaller logo, cleaner loading circle.",
+  "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
+  "updaterVersionCode": 15,
+  "versionCode": 36,
+  "versionName": "x2.2.1"
+}
