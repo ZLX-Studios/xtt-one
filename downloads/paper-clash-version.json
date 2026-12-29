@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "x2.0.7",
+  "versionCode": 28,
+  "versionName": "x2.0.8",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 7,
+  "updaterVersionCode": 8,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.0.7 — XTT Launcher 100x better: search, settings, premium updating screen with progress ring, speed and stages. Update overlay is now opt-in only, off unless you enable it."
+  "notes": "Paper Clash x2.0.8 — XTT Launcher goes black, white and XTT Grey with 25 customizable backgrounds (Docs dotted glow default, sunset pink and more), plus a dedicated Installing loading screen after you allow an update."
 }
