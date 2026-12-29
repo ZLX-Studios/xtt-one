@@ -1,8 +1,1 @@
-{
-  "versionCode": 38,
-  "versionName": "x2.2.3",
-  "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 17,
-  "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.2.3 — XTT Launcher update: the update screen now stays in front while the launcher updates itself."
-}
+{"apkUrl":"https://xtt.one/downloads/one.paper-clash.xtt.apk","notes":"Paper Clash x2.2.4 — XTT Launcher update: launcher updates go straight to the update screen, and the splash screen finishes preparing before showing the home screen.","updaterApkUrl":"https://xtt.one/downloads/one.update.xtt.apk","updaterVersionCode":18,"versionCode":39,"versionName":"x2.2.4"}
