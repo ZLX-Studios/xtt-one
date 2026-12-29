@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "x2.0.6",
+  "versionCode": 27,
+  "versionName": "x2.0.7",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 6,
+  "updaterVersionCode": 7,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.0.6 \u2014 XTT Launcher sunset gradient with pink, overlay fully opaque."
+  "notes": "Paper Clash x2.0.7 — XTT Launcher 100x better: search, settings, premium updating screen with progress ring, speed and stages. Update overlay is now opt-in only, off unless you enable it."
 }
