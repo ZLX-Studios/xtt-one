@@ -1,8 +1,8 @@
 {
-  "versionCode": 28,
-  "versionName": "x2.0.8",
+  "versionCode": 29,
+  "versionName": "x2.0.9",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 8,
+  "updaterVersionCode": 9,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.0.8 — XTT Launcher goes black, white and XTT Grey with 25 customizable backgrounds (Docs dotted glow default, sunset pink and more), plus a dedicated Installing loading screen after you allow an update."
+  "notes": "Paper Clash x2.0.9 — XTT Launcher installing animation goes tasteful: small 7x7 squares that light up with real install progress, plus Ring, Minimal and Off styles in Settings. No more gigantic loading animations."
 }
