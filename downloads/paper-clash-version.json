@@ -1,8 +1,8 @@
 {
-  "versionCode": 25,
-  "versionName": "x2.0.5",
+  "versionCode": 26,
+  "versionName": "x2.0.6",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 5,
+  "updaterVersionCode": 6,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.0.5 \u2014 XTT Launcher gets the Docs look, downloads happen in the launcher, overlay fully opaque."
+  "notes": "Paper Clash x2.0.6 \u2014 XTT Launcher sunset gradient with pink, overlay fully opaque."
 }
