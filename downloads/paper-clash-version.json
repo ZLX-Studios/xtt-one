@@ -1,8 +1,8 @@
 {
-  "versionCode": 37,
-  "versionName": "x2.2.2",
+  "versionCode": 38,
+  "versionName": "x2.2.3",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 16,
+  "updaterVersionCode": 17,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.2.2 \u2014 XTT Launcher update: updated home layout for everyone, background direction setting for Midnight Stars."
+  "notes": "Paper Clash x2.2.3 — XTT Launcher update: the update screen now stays in front while the launcher updates itself."
 }
