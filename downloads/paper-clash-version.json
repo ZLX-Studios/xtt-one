@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "x2.0.9",
+  "versionCode": 30,
+  "versionName": "x2.1.0",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 9,
+  "updaterVersionCode": 10,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.0.9 — XTT Launcher installing animation goes tasteful: small 7x7 squares that light up with real install progress, plus Ring, Minimal and Off styles in Settings. No more gigantic loading animations."
+  "notes": "Paper Clash x2.1.0 — XTT Launcher gets a little credit where credit is due: a subtle fine-print line at the bottom of the home, updating and installing screens. Built by Muse for MNGAMEZ."
 }
