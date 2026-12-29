@@ -1,8 +1,8 @@
 {
-  "versionCode": 31,
-  "versionName": "x2.1.1",
+  "versionCode": 32,
+  "versionName": "x2.1.2",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 11,
+  "updaterVersionCode": 12,
   "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.1.1 — XTT Launcher gets a splash screen: XTT logo centered over your chosen animated background, small squares loading underneath, credit at the bottom. Tap to skip; update and download links go straight in."
+  "notes": "Paper Clash x2.1.2 — crash-loop fix: updates never install twice, no flashing relaunch loops, hidden XTT Crash-holder keeps a calm screen while the launcher updates itself, splash loading circle with fading tail."
 }
