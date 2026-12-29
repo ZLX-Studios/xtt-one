@@ -1,1 +1,8 @@
-{"apkUrl":"https://xtt.one/downloads/one.paper-clash.xtt.apk","notes":"Paper Clash x2.2.5 — XTTVENTURE update.","updaterApkUrl":"https://xtt.one/downloads/one.update.xtt.apk","updaterVersionCode":19,"versionCode":40,"versionName":"x2.2.5"}
+{
+  "versionCode": 41,
+  "versionName": "x2.2.6",
+  "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
+  "updaterVersionCode": 20,
+  "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
+  "notes": "Paper Clash x2.2.6 \u2014 XTT Launcher update with a new app icon."
+}
