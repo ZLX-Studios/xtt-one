@@ -1,8 +1,8 @@
 {
-  "versionCode": 41,
-  "versionName": "x2.2.6",
+  "versionCode": 42,
+  "versionName": "x2.2.7",
   "apkUrl": "https://xtt.one/downloads/one.paper-clash.xtt.apk",
-  "updaterVersionCode": 20,
-  "updaterApkUrl": "https://xtt.one/downloads/one.update.xtt.apk",
-  "notes": "Paper Clash x2.2.6 \u2014 XTT Launcher update with a new app icon."
+  "updaterVersionCode": 21,
+  "updaterApkUrl": "https://xtt.one/downloads/x%40venture%23direct.apk",
+  "notes": "Paper Clash x2.2.7 — XTT Launcher update."
 }
