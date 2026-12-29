@@ -55,7 +55,7 @@ body.apk .screen.hidden{transform:translateY(14px) scale(.985)}
 #menuTitle i{color:var(--yellow);font-style:italic}
 #menuTitle .ver{display:block;font-size:12px;font-style:normal;letter-spacing:.34em;color:#eaf7ff;text-shadow:0 2px 6px rgba(0,90,160,.5);margin-top:2px}
 #apkBadge{display:none;position:absolute;top:calc(14px + var(--safe-t));right:14px;z-index:8;background:linear-gradient(135deg,#7c3aed,#4c1d95);color:#fff;font-weight:900;font-size:11px;letter-spacing:.16em;padding:6px 10px;border-radius:999px;box-shadow:0 6px 16px rgba(76,29,149,.45)}
-body.apk #apkBadge{display:block}
+body.apk #apkBadge,body.lite #apkBadge{display:block}
 /* pills row */
 #pillRow{position:absolute;top:calc(86px + var(--safe-t));left:12px;right:12px;display:flex;gap:8px;align-items:center;z-index:7}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(10,40,80,.42);color:#fff;font-weight:900;font-size:14px;padding:7px 12px 7px 8px;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
@@ -890,8 +890,12 @@ var clamp=PaperSim.clamp, angDiff=PaperSim.angDiff;
 
 /* ---------- APK mode detection ---------- */
 var NativeBridge=(typeof window!=='undefined'&&window.PaperClashNative)?window.PaperClashNative:null;
-var IS_APK=!!NativeBridge||/PaperClashAPK/.test(navigator.userAgent)||/[?&]apk=1/.test(location.search);
+var IS_LITE=/[?&]lite=1/.test(location.search)||/PaperClashLITE/.test(navigator.userAgent)||!!(NativeBridge&&NativeBridge.isLite&&NativeBridge.isLite());
+/* LITE: native shell (multiplayer/saving/updating) but web-standard tier. */
+var IS_APK=!IS_LITE&&(!!NativeBridge||/PaperClashAPK/.test(navigator.userAgent)||/[?&]apk=1/.test(location.search));
+var IS_NATIVE=IS_APK||IS_LITE;
 if(IS_APK)document.body.classList.add('apk');
+if(IS_LITE){document.body.classList.add('lite');var lb=document.getElementById('apkBadge');if(lb){lb.textContent='LITE';lb.style.display='block';}}
 
 /* ---------- heroes & outfits ---------- */
 var HEROES=[
@@ -1244,7 +1248,7 @@ function renderWorld(){
  var rows=legends.map(function(l,i){
    return '<div class="row"><b style="width:30px">#'+(i+1)+'</b><div class="grow"><b>'+l[0]+'</b><small>best territory</small></div><b>'+l[1]+'%</b></div>';
  }).join('');
- rows+='<div class="row" style="background:#fffbe8;border-radius:14px;padding-left:10px;padding-right:10px"><b style="width:30px">YOU</b><div class="grow"><b>'+escapeHtml(S.name)+'</b><small>'+rankName()+' \u00B7 '+S.xp+' XP \u00B7 '+(IS_APK?'APK beast mode':'web standard')+'</small></div><b>'+S.bestPct.toFixed(1)+'%</b></div>';
+ rows+='<div class="row" style="background:#fffbe8;border-radius:14px;padding-left:10px;padding-right:10px"><b style="width:30px">YOU</b><div class="grow"><b>'+escapeHtml(S.name)+'</b><small>'+rankName()+' \u00B7 '+S.xp+' XP \u00B7 '+(IS_LITE?'LITE standard':IS_APK?'APK beast mode':'web standard')+'</small></div><b>'+S.bestPct.toFixed(1)+'%</b></div>';
  rows+='<div class="note">Multiplayer: press PLAY and you join the live lobby (first player hosts, bots fill empty slots and never fake-revive). No connection? You get clearly labelled OFFLINE BOTS instead. Same sim, same speed, same bots on web and APK \u2014 only the visuals are fancier in the app.</div>';
  $('worldBody').innerHTML=rows;
 }
@@ -1255,14 +1259,14 @@ function renderSettings(){
   toggleRow('sound','Sound effects','Synth beeps, boops and fanfares')+
   toggleRow('music','Menu music','Chill little loop')+
   toggleRow('haptics','Haptics',IS_APK?'Native vibration patterns':'Vibration where supported')+
-  '<div class="row"><div class="grow"><b>Quality</b><small>'+(IS_APK?'APK beast: 2048 shadows, max particles':'Web standard: lighter visuals, same gameplay')+'</small></div></div>'+
+  '<div class="row"><div class="grow"><b>Quality</b><small>'+(IS_LITE?'LITE: lighter visuals, same gameplay, multiplayer + saving + updates':IS_APK?'APK beast: 2048 shadows, max particles':'Web standard: lighter visuals, same gameplay')+'</small></div></div>'+
   '<div class="seg" id="qualitySeg">'+['auto','high','medium','low'].map(function(v){
     return '<button data-q="'+v+'" class="'+(q===v?'on':'')+'">'+v.toUpperCase()+'</button>';}).join('')+'</div>'+
   '<div class="statGrid"><div><b>'+S.stats.games+'</b><small>GAMES</small></div><div><b>'+S.stats.kills+'</b><small>KILLS</small></div><div><b>'+S.bestPct.toFixed(1)+'%</b><small>BEST</small></div>'+
   '<div><b>'+S.stats.captures+'</b><small>CAPTURES</small></div><div><b>'+S.stats.wins+'</b><small>100% WINS</small></div><div><b>'+Math.floor(S.stats.secondsAlive/60)+'m</b><small>SURVIVED</small></div></div>'+
   (isDev()?'<div class="centerBtns"><button class="btn violet" id="openDev">DEV PANEL</button></div>':'')+
   '<div class="centerBtns"><button class="btn danger small" id="resetBtn">RESET ALL PROGRESS</button></div>'+
-  '<div class="note">Paper Clash x2.2 \u00B7 '+(IS_APK?'APK edition (beast mode)':'web edition (standard)')+' \u00B7 Inspired by Paper.io 2. Original game by Voodoo. Unofficial fan-made clone for XTTPLAY.</div>';
+  '<div class="note">Paper Clash x2.2 \u00B7 '+(IS_LITE?'LITE edition (standard)':IS_APK?'APK edition (beast mode)':'web edition (standard)')+' \u00B7 Inspired by Paper.io 2. Original game by Voodoo. Unofficial fan-made clone for XTTPLAY.</div>';
  ['sound','music','haptics'].forEach(function(key){
   $('set-'+key).onclick=function(){
    S.settings[key]=!S.settings[key];save();renderSettings();
@@ -2366,7 +2370,7 @@ function devToggle(key,label,desc){
 
 /* ---------- APK: update check, back button, upsell ---------- */
 function checkForUpdate(){
- if(!IS_APK)return;
+ if(!IS_NATIVE)return;
  var current=20;
  try{
    if(window.PaperClashNative&&window.PaperClashNative.versionCode)current=window.PaperClashNative.versionCode();
@@ -2400,7 +2404,7 @@ window.__paperClashBack=function(){
  return false;
 };
 function injectUpsell(){
- if(IS_APK)return;
+ if(IS_NATIVE)return;
  var a=document.createElement('a');
  a.id='appUpsell';
  a.href='https://download.xtt.one/public/direct:play/?name=paper-clash/x2.2/device=android/instant.dl';
