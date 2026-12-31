@@ -16,7 +16,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>XTT</title>
-<meta name="description" content="XTT — XTTCHAT, direct57 and XTTCREATE.">
+<meta name="description" content="XTT — XTTCHAT, XTTDOCS, XTTCREATE, XTTSEARCH, Developer and Account.">
 <link rel="icon" href="data:,">
 <script>
 /* New Year intro: show once per session. Runs before paint so returning
@@ -75,7 +75,12 @@
   .navbtn.filling .badge{color:#0a0918;border-color:rgba(10,9,24,.45)}
   .navbtn.filling .arr{background:#0a0918;color:var(--violet);border-color:#0a0918;transform:translateX(5px)}
   .bubble{position:absolute;right:clamp(70px,12vw,110px);top:50%;transform:translateY(-50%) rotate(-4deg);width:clamp(76px,13vw,120px);height:auto;opacity:.14;pointer-events:none;z-index:0}
-  .d1{animation-delay:.7s}.d2{animation-delay:.84s}.d3{animation-delay:.98s}
+  .d1{animation-delay:.7s}.d2{animation-delay:.84s}.d3{animation-delay:.98s}.d4{animation-delay:1.12s}.d5{animation-delay:1.26s}.d6{animation-delay:1.4s}
+  .doors-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .doors-row .navbtn{padding:20px 20px;flex-direction:column;align-items:flex-start;gap:10px}
+  .doors-row .navbtn h2{font-size:clamp(19px,3vw,24px)}
+  .doors-row .arr{align-self:flex-end}
+  @media(max-width:640px){.doors-row{grid-template-columns:1fr}}
   @media(max-width:560px){.navbtn{padding:22px 20px;gap:12px}.navbtn .arr{width:40px;height:40px}.bubble{display:none}}
   body.modal-open{overflow:hidden}
   #choiceOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,3,7,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
@@ -206,7 +211,7 @@
     <section class="hero">
       <p class="over">xtt.one</p>
       <h1>XTT</h1>
-      <p class="tagline">One name. <em>Three doors.</em></p>
+      <p class="tagline">One name. <em>Six doors.</em></p>
       <p class="sub">This is the front of the house — not an ad, not a pitch. Everything that lives under XTT starts here. Pick one.</p>
     </section>
     <section class="doors" aria-label="Everything XTT">
@@ -220,11 +225,11 @@
         </span>
         <span class="arr" aria-hidden="true">→</span>
       </a>
-      <a class="navbtn d2" href="https://docs.xtt.one/articles/?id=direct57/direct:stormy">
+      <a class="navbtn d2" href="https://docs.xtt.one/index/">
         <span class="txt">
           <span class="num">02</span>
-          <h2>direct57</h2>
-          <p>The redirect system. If a link sent you through here, it knew where it was going.</p>
+          <h2>XTTDOCS</h2>
+          <p>Guides and articles for everything XTT.</p>
           <span class="host">docs.xtt.one</span>
         </span>
         <span class="arr" aria-hidden="true">→</span>
@@ -238,6 +243,35 @@
         </span>
         <span class="arr" aria-hidden="true">→</span>
       </a>
+      <div class="doors-row">
+        <a class="navbtn d4" href="https://search.xtt.one/">
+          <span class="txt">
+            <span class="num">04</span>
+            <h2>XTTSEARCH</h2>
+            <p>Search with no sponsored results. Pixie lives here.</p>
+            <span class="host">search.xtt.one</span>
+          </span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a>
+        <a class="navbtn d5" href="https://developer.xtt.one/">
+          <span class="txt">
+            <span class="num">05</span>
+            <h2>DEVELOPER</h2>
+            <p>The developer portal — keys, projects and tools.</p>
+            <span class="host">developer.xtt.one</span>
+          </span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a>
+        <a class="navbtn d6" href="https://accounts.xtt.one/">
+          <span class="txt">
+            <span class="num">06</span>
+            <h2>ACCOUNT</h2>
+            <p>Your free XTT Account.</p>
+            <span class="host">accounts.xtt.one</span>
+          </span>
+          <span class="arr" aria-hidden="true">→</span>
+        </a>
+      </div>
     </section>
   </main>
   <footer>
