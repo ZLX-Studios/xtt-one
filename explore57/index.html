@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>explore57 — XTT</title><meta name="description" content="What's trending across XTT Search.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050505;color:#fff;font-family:Inter,system-ui,sans-serif}
+.bar{background:#191919;padding:14px 20px;display:flex;align-items:center;gap:14px}
+.bar img{height:26px}.bar b{letter-spacing:.18em}
+main{max-width:900px;margin:0 auto;padding:36px 20px 70px}
+h1{font-size:clamp(38px,7vw,68px);margin:0;background:linear-gradient(90deg,#fff,#c4b5fd,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#a1a1aa}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:26px}
+.card{background:#191919;border:1px solid #2a2a2a;border-radius:18px;padding:20px}
+.card h2{margin:0 0 14px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#c4b5fd}
+.chip{display:inline-block;margin:4px;padding:8px 12px;border-radius:999px;background:#262626;color:#fff;text-decoration:none}
+.chip:hover{background:#7c3aed}.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #262626}
+.empty{color:#a1a1aa;line-height:1.6}a{color:#c4b5fd}
+</style></head><body>
+<header class="bar"><img src="/xtt-logo.jpg" alt="XTT" onerror="this.style.display='none'"><b>EXPLORE57</b></header>
+<main><h1>explore57</h1><p class="sub">Trending across XTT Search — anonymized topics only. No accounts, no personal data.</p>
+<div class="grid">
+<section class="card"><h2>Trending topics</h2><div id="topics"></div></section>
+<section class="card"><h2>Categories</h2><div id="cats"></div></section>
+<section class="card"><h2>Ask Pixie</h2><div id="pixie"></div></section>
+</div>
+<p class="empty" id="empty"></p>
+<p><a href="https://search.xtt.one/">Open XTT Search</a> · <a href="/">xtt.one</a></p></main>
+<script>
+(function(){
+function read(){var m=document.cookie.match(/(?:^|; )xtt_explore57=([^;]*)/);if(!m)return{cats:{},topics:{},total:0};try{return JSON.parse(decodeURIComponent(m[1]));}catch(e){return{cats:{},topics:{},total:0};}}
+var d=read();
+function sorted(o){return Object.keys(o||{}).map(function(k){return[k,o[k]];}).sort(function(a,b){return b[1]-a[1];});}
+var topics=sorted(d.topics), cats=sorted(d.cats);
+document.getElementById("topics").innerHTML=topics.length?topics.map(function(x){
+ return '<a class="chip" href="https://search.xtt.one/keyword:'+encodeURIComponent(x[0])+'">'+x[0]+' · '+x[1]+'</a>';}).join("")
+ : '<p class="empty">Nothing trending yet. Search something and it shows up here.</p>';
+document.getElementById("cats").innerHTML=cats.length?cats.map(function(x){
+ return '<div class="row"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join("")
+ : '<p class="empty">No categories yet.</p>';
+var seeds=topics.slice(0,5).map(function(x){return "Tell me about "+x[0];});
+if(!seeds.length)seeds=["What is Paper Clash?","What is XTT?","10x100"];
+document.getElementById("pixie").innerHTML=seeds.map(function(q){
+ return '<a class="chip" href="https://search.xtt.one/pixie/?q='+encodeURIComponent(q)+'">'+q+'</a>';}).join("");
+if(d.total)document.getElementById("empty").textContent=d.total+" anonymized search signal"+(d.total===1?"":"s")+" from this browser.";
+})();
+</script></body></html>
