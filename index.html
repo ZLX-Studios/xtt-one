@@ -203,7 +203,7 @@ body{background:#07051a}
 .fcard h3{font-size:18px;font-weight:700;margin:2px 0 7px}
 .fcard p{color:rgba(233,230,255,.72);font-size:14.5px;line-height:1.45}
 .fcard .chev{margin-left:auto;align-self:center;color:rgba(233,230,255,.65);font-size:22px}
-.services{padding:clamp(48px,7vw,84px) 0 10px;max-width:920px;margin:0 auto}
+.services{scroll-margin-top:84px;padding:clamp(48px,7vw,84px) 0 10px;max-width:920px;margin:0 auto}
 .services h2.sec{font-size:clamp(28px,4vw,42px);font-weight:800;text-align:center}
 .services .secsub{text-align:center;color:var(--muted);margin:12px auto 34px;max-width:520px;line-height:1.6}
 .doors{max-width:none;padding-bottom:30px}
@@ -786,5 +786,5 @@ console.log('%cFUCK YEAH. Swear mode on, bitch.','color:#9b8cff;font-size:16px')
   }catch(e){}
 })();
 </script>
-<script>(function(){var els=document.querySelectorAll('.fcard,.appcard,.services h2.sec,.secsub,.subsec,.built,.apps-all');if(!('IntersectionObserver' in window)){return}els.forEach(function(el,i){el.classList.add('reveal');el.style.transitionDelay=((i%4)*90)+'ms'});var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(el){io.observe(el)});})();</script></body>
+<script>(function(){document.querySelectorAll('a[href="#apps"]').forEach(function(a){a.addEventListener('click',function(e){var t=document.getElementById('apps');if(!t)return;e.preventDefault();history.replaceState(null,'','#apps');t.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in')});t.scrollIntoView({behavior:'smooth',block:'start'});});});var els=document.querySelectorAll('.fcard,.appcard,.services h2.sec,.secsub,.subsec,.built,.apps-all');if(!('IntersectionObserver' in window)){return}els.forEach(function(el,i){el.classList.add('reveal');el.style.transitionDelay=((i%4)*90)+'ms'});var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(el){io.observe(el)});})();</script></body>
 </html>
