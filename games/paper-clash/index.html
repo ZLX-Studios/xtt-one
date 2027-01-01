@@ -102,6 +102,45 @@ body.apk #apkBadge,body.lite #apkBadge{display:block}
 .sheet h2{margin:0 0 4px;font-size:24px;font-weight:900;font-style:italic}
 .sheet .sub{color:#5b7a99;font-size:13px;margin-bottom:14px}
 .sheet .x{float:right;width:36px;height:36px;border-radius:50%;background:#eef4fa;font-size:17px;font-weight:900}
+/* XTT Accounts sign-in popup: white, minimalist, modern — same theme as
+   accounts.xtt.one/authorize (no Paper Clash custom account menu). */
+#accountSheet{align-items:center;background:rgba(32,33,36,.48);padding:18px}
+#accountSheet .card{width:min(440px,100%);max-height:min(92%,720px);border:1px solid #dadce0;border-radius:24px;padding:34px 34px 28px;transform:translateY(18px) scale(.98);box-shadow:0 2px 4px rgba(60,64,67,.10),0 18px 44px rgba(60,64,67,.24);color:#202124;color-scheme:only light}
+#accountSheet.open .card{transform:none}
+#accountSheet .x{position:absolute;top:14px;right:14px;float:none;background:#f1f3f4;color:#5f6368}
+#accountSheet .card{position:relative}
+#accountSheet .auth-logo{height:30px;width:auto;display:block;margin:0 0 22px;filter:invert(1)}
+#accountSheet h2{font-size:28px;line-height:1.15;font-weight:600;font-style:normal;letter-spacing:-.01em;margin:0 0 8px;color:#202124}
+#accountSheet .sub{color:#5f6368;font-size:15px;line-height:1.45;margin:0 0 26px}
+.xtt-auth-options{display:flex;flex-direction:column;gap:12px}
+.xtt-auth-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;padding:12px 18px;border-radius:999px;border:1px solid #dadce0;background:#fff;color:#202124;font-size:16px;font-weight:600;box-shadow:none;transition:background .15s,border-color .15s,box-shadow .15s}
+.xtt-auth-btn:hover{background:#f8f7ff;border-color:#b7aef5;box-shadow:0 1px 6px rgba(95,75,196,.12)}
+.xtt-auth-btn:focus-visible{outline:3px solid rgba(111,95,224,.35);outline-offset:2px}
+.xtt-auth-btn.primary{background:#6f5fe0;border-color:#6f5fe0;color:#fff}
+.xtt-auth-btn.primary:hover{background:#5b4bc4;border-color:#5b4bc4}
+.xtt-auth-btn:disabled{opacity:.55;cursor:wait}
+.google-g{font-size:22px;font-weight:700;line-height:1;background:linear-gradient(90deg,#4285f4 0 25%,#ea4335 25% 50%,#fbbc05 50% 75%,#34a853 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.xtt-auth-mark{font-weight:900;font-style:italic;letter-spacing:.04em}
+.xtt-auth-note{color:#5f6368;font-size:13px;line-height:1.5;margin:16px 2px 0;text-align:center}
+.xtt-auth-note a{color:#5b4bc4;font-weight:600;text-decoration:none}
+.xtt-auth-note a:hover{text-decoration:underline}
+.xtt-account-choice{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1px solid #dadce0;border-radius:16px;color:#202124;padding:14px 16px;margin:0 0 14px}
+.xtt-account-avatar{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;color:#202124;font-size:18px;font-weight:800}
+.xtt-account-meta{min-width:0;flex:1}.xtt-account-meta b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xtt-account-meta small{display:block;color:#5f6368;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xtt-founder{display:inline-block;border:1px solid #f9d976;color:#7a5b00;background:#fef7e0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.xtt-auth-actions{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.xtt-auth-link{background:none;color:#5b4bc4;font-size:14px;font-weight:600;padding:8px}
+.xtt-auth-link:hover{text-decoration:underline}
+.xtt-guest{margin-top:24px;padding-top:20px;border-top:1px solid #e8eaed}
+.xtt-guest label{display:block;color:#5f6368;font-size:13px;font-weight:600;margin:0 0 8px}
+#accountSheet .field{border:1px solid #dadce0;border-radius:12px;background:#fff;color:#202124;padding:12px 14px;margin:0 0 10px}
+#accountSheet .field:focus{outline:2px solid rgba(111,95,224,.45);border-color:#6f5fe0}
+.xtt-waiting{text-align:center;padding:8px 0 2px;color:#5f6368;font-size:14px;line-height:1.5}
+.xtt-spinner{width:44px;height:44px;margin:4px auto 18px;border-radius:50%;border:4px solid #e8e5ff;border-top-color:#6f5fe0;animation:xtt-auth-spin .8s linear infinite}
+@keyframes xtt-auth-spin{to{transform:rotate(360deg)}}
+@media(max-width:560px){#accountSheet{padding:12px}#accountSheet .card{padding:30px 22px 24px;border-radius:20px}}
+@media(prefers-reduced-motion:reduce){.xtt-spinner{animation-duration:1.8s}}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .item{border:3px solid #e6eef6;border-radius:18px;padding:12px 8px;text-align:center;background:#fbfdff}
 .item.sel{border-color:var(--yellow);background:#fffbe8}
@@ -239,8 +278,8 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
   <div class="sheet" id="questsSheet"><div class="card"><button class="x" data-close type="button">&#10005;</button><h2>QUESTS</h2><div class="sub">Do the thing, claim the loot.</div><div id="questsBody"></div></div></div>
   <div class="sheet" id="worldSheet"><div class="card"><button class="x" data-close type="button">&#10005;</button><h2>WORLD</h2><div class="sub" id="worldSub">Global legends (and you, climbing).</div><div id="worldBody"></div></div></div>
   <div class="sheet" id="settingsSheet"><div class="card"><button class="x" data-close type="button">&#10005;</button><h2>SETTINGS</h2><div class="sub">Tune it your way.</div><div id="settingsBody"></div></div></div>
-  <div class="sheet" id="accountSheet"><div class="card"><button class="x" data-close type="button">&#10005;</button><h2>ACCOUNT</h2><div class="sub">Local accounts, stored on this device only.</div><div id="accountBody"></div></div></div>
-  <div class="sheet" id="devSheet"><div class="card"><button class="x" data-close type="button">&#10005;</button><h2>DEV PANEL</h2><div class="sub">Welcome, @xtt.one. With great power comes great trolling.</div><div id="devBody"></div><div class="note">Honest note: this is a client-side check only. Accounts live in this browser's local storage, passwords are salted SHA-256 hashes, and anyone with devtools can fake it. It unlocks toys, not security.</div></div></div>
+  <div class="sheet" id="accountSheet" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><div class="card"><button class="x" data-close type="button" aria-label="Close sign in">&#10005;</button><img class="auth-logo" src="https://accounts.xtt.one/assets/img/xtt-logo-transparent.png" alt="XTT"><h2 id="accountTitle">Sign in</h2><div class="sub" id="accountSub">Choose how to continue to Paper Clash.</div><div id="accountBody"></div></div></div>
+  <div class="sheet" id="devSheet"><div class="card"><button class="x" data-close type="button">&#10005;</button><h2>DEV PANEL</h2><div class="sub">Welcome, @xtt.one. With great power comes great trolling.</div><div id="devBody"></div><div class="note">Honest note: this is a client-side check only. Paper Clash reads the XTT Account session cookie; anyone with devtools can fake a local check. It unlocks toys, not security.</div></div></div>
   <div class="sheet" id="pauseSheet"><div class="card"><h2>PAUSED</h2><div class="sub" id="pauseSub">Catch your breath.</div><div class="centerBtns"><button class="btn" id="resumeBtn" type="button">RESUME</button><button class="btn ghost" id="pauseSettingsBtn" type="button">SETTINGS</button><button class="btn danger" id="quitBtn" type="button">QUIT TO MENU</button></div></div></div>
   <div class="sheet" id="overSheet"><div class="card"><h2 id="overTitle">WASTED</h2><div class="sub" id="overSub">Someone cut your trail.</div><div class="bigPct" id="overPct">0%</div><div class="statGrid"><div><b id="overKills">0</b><small>KILLS</small></div><div><b id="overCoins">0</b><small>COINS</small></div><div><b id="overRank">-</b><small>PEAK RANK</small></div></div><div class="centerBtns"><button class="btn" id="againBtn" type="button">PLAY AGAIN</button><button class="btn ghost" id="overMenuBtn" type="button">MENU</button></div></div></div>
   <div class="sheet" id="bonusSheet"><div class="card"><h2>100%! BONUS!</h2><div class="sub">Tap the coin like you mean it &middot; <b id="bonusTime">10</b>s</div><div id="bonusCoin">&#129689;</div><div class="sub" style="text-align:center">+<span id="bonusCoins">0</span> coins</div></div></div>
@@ -952,15 +991,19 @@ var S=Object.assign({
  hero:'classic',outfit:'plain',name:'Player',xp:0,bestPct:0,
  settings:{sound:true,music:true,haptics:true,quality:'auto'},
  stats:{games:0,kills:0,captures:0,coinsEarned:0,secondsAlive:0,deaths:0,wins:0},
- claimedQuests:{},accounts:{},session:null,lastDaily:'',tutorialDone:false
+ claimedQuests:{},guestName:'',useGuest:false,lastDaily:'',tutorialDone:false
 },store.load());
 S.settings=Object.assign({sound:true,music:true,haptics:true,quality:'auto'},S.settings);
 S.stats=Object.assign({games:0,kills:0,captures:0,coinsEarned:0,secondsAlive:0,deaths:0,wins:0},S.stats);
+/* Old Paper Clash-only accounts are retired. Keep the player's name as the
+   guest fallback, then let the shared XTT Account session take over. */
+if(!S.guestName)S.guestName=S.name||'Player';
+delete S.accounts;delete S.session;
 function save(){store.save();}
 function heroById(id){return HEROES.filter(function(h){return h.id===id;})[0]||HEROES[0];}
 function heroIndex(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return i;return 0;}
 function rankName(){var r='BRONZE';RANKS.forEach(function(x){if(S.xp>=x[0])r=x[1];});return r;}
-function isDev(){return !!(S.session&&/@xtt\.one$/i.test(S.session));}
+function isDev(){return !!(typeof xttAccount!=='undefined'&&xttAccount&&/@xtt\.one$/i.test(xttAccount.email||''));}
 function addCoins(n){S.coins+=n;if(n>0)S.stats.coinsEarned+=n;save();if(typeof inGame==='undefined'||!inGame)renderMenu();}
 function addGems(n){S.gems+=n;save();if(typeof inGame==='undefined'||!inGame)renderMenu();}
 
@@ -1101,7 +1144,7 @@ function renderMenu(){
  $('bestPct').textContent=S.bestPct.toFixed(1)+'%';
  $('rankPill').textContent=rankName()+(S.xp?' \u00B7 '+S.xp+' XP':'');
  $('namePill').textContent=S.name+' \u270E';
- $('accountPill').textContent=S.session?('\uD83D\uDC64 '+S.name+(isDev()?' \u00B7 DEV':'')):'\uD83D\uDC64 Guest \u00B7 sign in';
+ $('accountPill').textContent=xttAccount?('\uD83D\uDC64 '+xttAccount.display+(isDev()?' \u00B7 DEV':'')):'\uD83D\uDC64 Guest \u00B7 sign in';
  var hero=heroById(S.hero);
  $('heroName').textContent=hero.name;
  var cube=$('cube');cube.innerHTML='';
@@ -1304,81 +1347,223 @@ function toggleRow(key,label,desc){
  '<button class="toggle'+(S.settings[key]?' on':'')+'" id="set-'+key+'" aria-label="'+label+'"></button></div>';
 }
 
-/* ---------- accounts (local, salted SHA-256) ---------- */
-function sha256Hex(text){
- if(window.crypto&&crypto.subtle){
-   return crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)).then(function(buf){
-     return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-   });
+/* ---------- XTT Account sign-in ----------
+   Paper Clash has no account system of its own any more. Sign-in happens
+   through XTT Accounts, which sets the shared xtt_session cookie on
+   Domain=.xtt.one; this game only reads that cookie. The popup offers
+   exactly two sign-in options — Google and XTT — plus guest play as a
+   local fallback. XUID is validated inside the cookie proof but is
+   never shown in the UI. */
+var XTT_FOUNDER_EMAIL='helloitsmilan_@xtt.one';
+var xttAccount=null;
+var xttAuthPopup=null,xttAuthTimer=null,xttAuthWaiting=false,xttAuthStatus='';
+var xttAuthBaseline='',xttAuthWasGuest=false;
+function xttNormUser(u){return String(u||'').trim().toLowerCase();}
+function xttNormEmail(e){return String(e||'').trim().toLowerCase();}
+function xttNormXuid(x){
+ var m=String(x||'').trim().match(/^(?:xauth|XTT)-([A-Za-z0-9]{8,24})$/i);
+ return m?'xauth-'+m[1].toUpperCase():String(x||'').trim();
+}
+function xttSessionProof(username,xuid,exp){
+ var seed='xtt-session-v1|'+xttNormUser(username)+'|'+xttNormXuid(xuid)+'|'+exp;
+ function hash(str,seedN){
+  var h1=0xdeadbeef^seedN,h2=0x41c6ce57^seedN,i,ch;
+  for(i=0;i<str.length;i++){
+   ch=str.charCodeAt(i);
+   h1=Math.imul(h1^ch,2654435761);
+   h2=Math.imul(h2^ch,1597334677);
+  }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(16).padStart(14,'0');
  }
- /* fallback for non-secure contexts: FNV-ish, still never plaintext */
- var h1=0x811c9dc5,h2=0x01000193;
- for(var i=0;i<text.length;i++){h1=Math.imul(h1^text.charCodeAt(i),0x01000193);h2=Math.imul(h2+text.charCodeAt(i),0x85ebca6b);}
- return Promise.resolve('fnv'+(h1>>>0).toString(16)+(h2>>>0).toString(16));
+ return hash(seed,0)+hash(seed,57);
+}
+function xttParseSessionCookieValue(value){
+ try{
+  var b64=String(value||'').trim().replace(/-/g,'+').replace(/_/g,'/');
+  while(b64.length%4)b64+='=';
+  var p=JSON.parse(decodeURIComponent(escape(atob(b64))));
+  if(!p||p.v!==1)return null;
+  var username=xttNormUser(p.username);
+  if(!/^[a-z0-9_.\-]{3,32}$/.test(username))return null;
+  if(!/^(?:xauth|XTT)-[A-Za-z0-9]{8,24}$/i.test(String(p.xuid||'').trim()))return null;
+  if(!Number.isFinite(p.exp)||p.exp<=Date.now())return null;
+  if(p.proof!==xttSessionProof(username,p.xuid,p.exp))return null;
+  return {
+   username:username,
+   display:String(p.display||username).slice(0,48),
+   email:xttNormEmail(p.email),
+   color:/^#[0-9a-fA-F]{6}$/.test(p.color||'')?p.color:'#9b8cff',
+   created:String(p.created||'').slice(0,40),
+   founder:xttNormEmail(p.email)===XTT_FOUNDER_EMAIL
+  };
+ }catch(e){return null;}
+}
+function rawXttSessionCookie(){
+ var parts=String(document.cookie||'').split(';');
+ for(var i=0;i<parts.length;i++){
+  var eq=parts[i].indexOf('=');
+  if(eq>0&&parts[i].slice(0,eq).trim()==='xtt_session')return parts[i].slice(eq+1).trim();
+ }
+ return '';
+}
+function readXttSessionCookie(){
+ try{return xttParseSessionCookieValue(decodeURIComponent(rawXttSessionCookie()));}
+ catch(e){return null;}
+}
+function syncXttAccount(announce){
+ var found=S.useGuest?null:readXttSessionCookie();
+ var before=xttAccount?xttAccount.username+'|'+xttAccount.display+'|'+xttAccount.email:'';
+ var after=found?found.username+'|'+found.display+'|'+found.email:'';
+ xttAccount=found;
+ S.name=xttAccount?xttAccount.display.slice(0,16):(S.guestName||'Player');
+ if(before!==after){
+  save();
+  if(typeof renderMenu==='function'&&$('coinCount'))renderMenu();
+  if(openSheetId==='accountSheet')renderAccount();
+  if(announce&&xttAccount)toast('Welcome, '+xttAccount.display+'!');
+ }
+ return xttAccount;
+}
+function xttAuthorizeUrl(accountSegment){
+ var seg=accountSegment?encodeURIComponent(accountSegment):'[account]';
+ return 'https://accounts.xtt.one/authorize/?id=#PAPERCLASH%/'+seg+'/account.select';
+}
+function xttGoogleUrl(){
+ /* Honest placeholder: Google OAuth is not connected to XTT Accounts yet,
+    so this goes to the XTT Accounts Google entry point rather than
+    pretending a Google sign-in happened. */
+ return 'https://accounts.xtt.one/?provider=google&signup=1';
+}
+function stopXttAuthWatch(){
+ if(xttAuthTimer){clearInterval(xttAuthTimer);xttAuthTimer=null;}
+ xttAuthWaiting=false;
+}
+function finishXttAuthIfReady(){
+ var raw=rawXttSessionCookie();
+ var found=readXttSessionCookie();
+ /* When switching accounts (or signing back in from guest mode) an old
+    cookie may already exist. Only a refreshed/changed session counts as
+    completing this popup, otherwise it would close before choosing. */
+ if(!found||raw===xttAuthBaseline)return false;
+ S.useGuest=false;
+ stopXttAuthWatch();
+ xttAuthStatus='';
+ if(xttAuthPopup&&!xttAuthPopup.closed){try{xttAuthPopup.close();}catch(e){}}
+ xttAuthPopup=null;
+ syncXttAccount(true);
+ renderMenu();
+ if(openSheetId==='accountSheet')renderAccount();
+ return true;
+}
+function openXttAuth(url,status){
+ xttAuthBaseline=rawXttSessionCookie();
+ xttAuthWasGuest=!!S.useGuest;
+ S.useGuest=false;save();
+ xttAuthStatus=status||'Waiting for XTT Accounts…';
+ xttAuthWaiting=true;
+ renderAccount();
+ xttAuthPopup=window.open(url,'xtt-account-signin','popup,width=520,height=720');
+ if(!xttAuthPopup){
+  xttAuthWaiting=false;
+  xttAuthStatus='Your browser blocked the sign-in popup. Use the link below, then come back here.';
+  renderAccount();
+  return;
+ }
+ try{xttAuthPopup.focus();}catch(e){}
+ if(xttAuthTimer)clearInterval(xttAuthTimer);
+ var started=Date.now();
+ xttAuthTimer=setInterval(function(){
+  if(finishXttAuthIfReady())return;
+  if(!xttAuthPopup||xttAuthPopup.closed){
+   stopXttAuthWatch();xttAuthPopup=null;
+   if(rawXttSessionCookie()===xttAuthBaseline)S.useGuest=xttAuthWasGuest;
+   xttAuthStatus='Sign-in window closed. You can try again or continue as guest.';
+   syncXttAccount(false);renderMenu();
+   if(openSheetId==='accountSheet')renderAccount();
+  }else if(Date.now()-started>5*60*1000){
+   stopXttAuthWatch();
+   xttAuthStatus='Still waiting? Finish signing in, then tap “Check again”.';
+   if(openSheetId==='accountSheet')renderAccount();
+  }
+ },500);
+}
+function accountInitials(a){
+ var parts=String((a&&a.display)||(a&&a.username)||'?').trim().split(/\s+/).filter(Boolean);
+ return (((parts[0]||'?')[0]||'?')+((parts[1]||'')[0]||'')).toUpperCase();
 }
 function renderAccount(){
- var acc=S.session?S.accounts[S.session]:null;
- var html='';
- if(acc){
-   html+='<div class="row"><div class="grow"><b>'+escapeHtml(acc.name)+'</b><small>'+escapeHtml(S.session)+(isDev()?' \u00B7 DEV unlocked':'')+'</small></div>'+
-   '<button class="btn small ghost" id="signOut">SIGN OUT</button></div>';
-   if(isDev())html+='<div class="centerBtns"><button class="btn violet" id="accDev">OPEN DEV PANEL</button></div>';
+ if(!xttAuthWaiting)syncXttAccount(false);
+ var title=$('accountTitle'),sub=$('accountSub'),html='';
+ if(xttAccount&&!xttAuthWaiting){
+  title.textContent='Your account';
+  sub.textContent='Signed in with XTT Account.';
+  html+='<div class="xtt-account-choice"><span class="xtt-account-avatar" style="background:'+escapeHtml(xttAccount.color)+'">'+escapeHtml(accountInitials(xttAccount))+'</span>'+
+   '<span class="xtt-account-meta"><b>'+escapeHtml(xttAccount.display)+'</b><small>@'+escapeHtml(xttAccount.username)+(xttAccount.email?' · '+escapeHtml(xttAccount.email):'')+'</small></span>'+
+   (xttAccount.founder?'<span class="xtt-founder">★ Founder</span>':'')+'</div>';
+  if(isDev())html+='<div class="xtt-auth-actions"><button class="xtt-auth-btn primary" id="accDev" type="button">Open dev panel</button></div>';
+  html+='<div class="xtt-auth-actions">'+
+   '<button class="xtt-auth-btn" id="continueAccount" type="button">Continue as '+escapeHtml(xttAccount.display)+'</button>'+
+   '<button class="xtt-auth-link" id="switchAccount" type="button">Use a different XTT Account</button>'+
+   '<button class="xtt-auth-link" id="useGuest" type="button">Continue as guest instead</button></div>';
  }else{
-   html+='<input class="field" id="accName" placeholder="Display name" maxlength="16" value="'+escapeHtml(S.name)+'">'+
-   '<input class="field" id="accEmail" type="email" placeholder="Email" autocomplete="email">'+
-   '<input class="field" id="accPass" type="password" placeholder="Password" autocomplete="current-password">'+
-   '<div class="centerBtns"><button class="btn" id="signUp">CREATE ACCOUNT</button><button class="btn violet" id="signIn">SIGN IN</button></div>'+
-   '<div class="note">Accounts are local to this device (salted SHA-256, never plaintext). Your name syncs into the game and multiplayer. An @xtt.one email unlocks the dev panel.</div>';
+  title.textContent='Sign in';
+  sub.textContent='Choose how to continue to Paper Clash.';
+  if(xttAuthWaiting){
+   html+='<div class="xtt-waiting" role="status"><div class="xtt-spinner" aria-hidden="true"></div>'+
+    '<div>'+escapeHtml(xttAuthStatus||'Waiting for sign-in…')+'</div>'+
+    '<div class="xtt-auth-actions"><button class="xtt-auth-btn" id="checkAuth" type="button">Check again</button>'+
+    '<button class="xtt-auth-link" id="cancelAuth" type="button">Cancel</button></div></div>';
+  }else{
+   html+='<div class="xtt-auth-options">'+
+    '<button class="xtt-auth-btn" id="googleSignIn" type="button"><span class="google-g" aria-hidden="true">G</span><span>Sign in with Google</span></button>'+
+    '<button class="xtt-auth-btn primary" id="xttSignIn" type="button"><span class="xtt-auth-mark" aria-hidden="true">XTT</span><span>Sign in with XTT</span></button></div>';
+   if(xttAuthStatus)html+='<p class="xtt-auth-note" role="status">'+escapeHtml(xttAuthStatus)+'</p>';
+   html+='<p class="xtt-auth-note">Google sign-in is not connected yet, so that button opens XTT Accounts for now. '+
+    'No account? <a href="https://accounts.xtt.one/?signup=1" target="_blank" rel="noopener">Create a free XTT Account</a></p>';
+  }
+  if(!xttAuthWaiting)html+='<div class="xtt-guest"><label for="guestName">Or continue as guest</label>'+
+   '<input class="field" id="guestName" maxlength="16" autocomplete="nickname" value="'+escapeHtml(S.guestName||S.name)+'">'+
+   '<button class="xtt-auth-btn" id="saveGuest" type="button">Continue as guest</button></div>';
  }
- var emails=Object.keys(S.accounts);
- if(emails.length){
-   html+='<h3 style="margin:16px 0 4px">Saved accounts</h3>'+emails.map(function(em){
-     return '<div class="row"><div class="grow"><b>'+escapeHtml(S.accounts[em].name)+'</b><small>'+escapeHtml(em)+'</small></div>'+
-     (S.session===em?'<small>active</small>':'<button class="btn small ghost" data-switch="'+escapeHtml(em)+'">SWITCH</button>')+'</div>';
-   }).join('');
- }
- html+='<h3 style="margin:16px 0 4px">Guest name</h3><input class="field" id="guestName" maxlength="16" value="'+escapeHtml(S.name)+'">'+
- '<div class="centerBtns"><button class="btn ghost small" id="saveGuest">SAVE NAME</button></div>';
  $('accountBody').innerHTML=html;
- if(acc){
-   $('signOut').onclick=function(){S.session=null;save();renderMenu();renderAccount();toast('Signed out. Guest mode.');};
-   if(isDev())$('accDev').onclick=function(){openSheet('devSheet');};
- }else{
-   $('signUp').onclick=function(){accountAuth(true);};
-   $('signIn').onclick=function(){accountAuth(false);};
- }
- $('accountBody').querySelectorAll('[data-switch]').forEach(function(b){
-  b.onclick=function(){
-   var em=b.dataset.switch;S.session=em;S.name=S.accounts[em].name;save();renderMenu();renderAccount();
-   toast('Switched to '+S.name);
+ if(xttAccount&&!xttAuthWaiting){
+  $('continueAccount').onclick=function(){closeSheets();SFX.click();};
+  $('switchAccount').onclick=function(){openXttAuth(xttAuthorizeUrl(),'Choose a different XTT Account…');};
+  $('useGuest').onclick=function(){
+   S.useGuest=true;S.name=S.guestName||'Player';save();syncXttAccount(false);
+   renderMenu();renderAccount();toast('Guest mode. Your XTT Account is still signed in elsewhere.');
   };
- });
- $('saveGuest').onclick=function(){
+  if(isDev()&&$('accDev'))$('accDev').onclick=function(){openSheet('devSheet');};
+ }else{
+  if($('googleSignIn'))$('googleSignIn').onclick=function(){
+   openXttAuth(xttGoogleUrl(),'Google is not connected yet — opening XTT Accounts…');
+  };
+  if($('xttSignIn'))$('xttSignIn').onclick=function(){
+   openXttAuth(xttAuthorizeUrl(),'Waiting for XTT Accounts…');
+  };
+  if($('checkAuth'))$('checkAuth').onclick=function(){
+   if(!finishXttAuthIfReady())toast('No XTT Account session found yet.');
+  };
+  if($('cancelAuth'))$('cancelAuth').onclick=function(){
+   stopXttAuthWatch();xttAuthStatus='';
+   if(rawXttSessionCookie()===xttAuthBaseline)S.useGuest=xttAuthWasGuest;
+   save();syncXttAccount(false);renderMenu();renderAccount();
+  };
+  if($('saveGuest'))$('saveGuest').onclick=function(){
    var n=$('guestName').value.trim().slice(0,16);
    if(!n){toast('Name cannot be empty.');return;}
-   S.name=n;if(S.session&&S.accounts[S.session])S.accounts[S.session].name=n;
-   save();renderMenu();toast('Name saved: '+n);
- };
+   S.guestName=n;S.name=n;S.useGuest=true;save();syncXttAccount(false);
+   renderMenu();closeSheets();toast('Playing as guest: '+n);
+  };
+ }
 }
-function accountAuth(isNew){
- var name=($('accName').value||'').trim().slice(0,16)||'Player';
- var email=($('accEmail').value||'').trim().toLowerCase();
- var pass=$('accPass').value||'';
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Enter a valid email.');return;}
- if(pass.length<4){toast('Password needs at least 4 characters.');return;}
- var existing=S.accounts[email];
- if(isNew&&existing){toast('Account exists. Sign in instead.');return;}
- if(!isNew&&!existing){toast('No local account for that email. Create one!');return;}
- var salt=existing?existing.salt:Math.random().toString(36).slice(2)+Date.now().toString(36);
- sha256Hex(salt+':'+pass).then(function(hash){
-   if(isNew){
-     S.accounts[email]={name:name,salt:salt,hash:hash};
-   }else if(existing.hash!==hash){toast('Wrong password.');return;}
-   S.session=email;S.name=isNew?name:existing.name;save();renderMenu();renderAccount();
-   SFX.coin();haptic('coin');
-   toast(isDev()?'Welcome, dev. Panel unlocked in Settings.':'Welcome, '+S.name+'!');
- });
-}
+window.addEventListener('focus',function(){if(xttAuthWaiting)finishXttAuthIfReady();else syncXttAccount(false);});
+document.addEventListener('visibilitychange',function(){
+ if(!document.hidden){if(xttAuthWaiting)finishXttAuthIfReady();else syncXttAccount(false);}
+});
+window.addEventListener('pageshow',function(){syncXttAccount(false);});
 
 /* ================================================================
    RENDERER — Three.js (APK beast / web standard) + 2D fallback.
@@ -2328,7 +2513,7 @@ function hostMigration(){
 
 /* ---------- dev panel (@xtt.one only) ---------- */
 function renderDev(){
- if(!isDev()){$('devBody').innerHTML='<div class="note">Dev panel needs an @xtt.one account.</div>';return;}
+ if(!isDev()){$('devBody').innerHTML='<div class="note">Dev panel needs an XTT Account with an @xtt.one email.</div>';return;}
  $('devBody').innerHTML=
   devToggle('noBots','No Bots','Empty arena, just you and the blob')+
   devToggle('god','God Mode','Walls and your own trail cannot kill you')+
@@ -2498,6 +2683,7 @@ function frame(now){
 
 /* ---------- boot ---------- */
 initRenderer();
+syncXttAccount(false);
 renderMenu();
 injectUpsell();
 setNetPill();
