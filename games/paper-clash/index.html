@@ -1431,10 +1431,10 @@ function xttAuthorizeUrl(accountSegment){
  return 'https://accounts.xtt.one/authorize/?id=#PAPERCLASH%/'+seg+'/account.select';
 }
 function xttGoogleUrl(){
- /* Honest placeholder: Google OAuth is not connected to XTT Accounts yet,
-    so this goes to the XTT Accounts Google entry point rather than
-    pretending a Google sign-in happened. */
- return 'https://accounts.xtt.one/?provider=google&signup=1';
+ /* Real Google sign-in, handled by XTT Accounts (OpenID Connect
+    id_token flow back to accounts.xtt.one). It sets the shared
+    xtt_session cookie, which the watcher above picks up. */
+ return 'https://accounts.xtt.one/?provider=google&return=popup';
 }
 function stopXttAuthWatch(){
  if(xttAuthTimer){clearInterval(xttAuthTimer);xttAuthTimer=null;}
@@ -1520,7 +1520,7 @@ function renderAccount(){
     '<button class="xtt-auth-btn" id="googleSignIn" type="button"><span class="google-g" aria-hidden="true">G</span><span>Sign in with Google</span></button>'+
     '<button class="xtt-auth-btn primary" id="xttSignIn" type="button"><span class="xtt-auth-mark" aria-hidden="true">XTT</span><span>Sign in with XTT</span></button></div>';
    if(xttAuthStatus)html+='<p class="xtt-auth-note" role="status">'+escapeHtml(xttAuthStatus)+'</p>';
-   html+='<p class="xtt-auth-note">Google sign-in is not connected yet, so that button opens XTT Accounts for now. '+
+   html+='<p class="xtt-auth-note">Google or XTT — either way it is your XTT Account. '+
     'No account? <a href="https://accounts.xtt.one/?signup=1" target="_blank" rel="noopener">Create a free XTT Account</a></p>';
   }
   if(!xttAuthWaiting)html+='<div class="xtt-guest"><label for="guestName">Or continue as guest</label>'+
@@ -1538,7 +1538,7 @@ function renderAccount(){
   if(isDev()&&$('accDev'))$('accDev').onclick=function(){openSheet('devSheet');};
  }else{
   if($('googleSignIn'))$('googleSignIn').onclick=function(){
-   openXttAuth(xttGoogleUrl(),'Google is not connected yet — opening XTT Accounts…');
+   openXttAuth(xttGoogleUrl(),'Waiting for Google sign-in…');
   };
   if($('xttSignIn'))$('xttSignIn').onclick=function(){
    openXttAuth(xttAuthorizeUrl(),'Waiting for XTT Accounts…');
