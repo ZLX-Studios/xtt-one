@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#191919">
-<title>PAPER CLASH x2.2 — XTTPLAY</title>
+<title>PAPER CLASH x2.3 — XTTPLAY</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
-/* ================= PAPER CLASH x2.2 =================
+/* ================= PAPER CLASH x2.3 =================
    XTT. If you're reading the source, congrats, you curious soul.
    Clean rewrite. No faces anywhere. Ever. That was the deal. */
 :root{color-scheme:only light;--grey:#191919;--violet:#7c3aed;--violet2:#9b8cff;--yellow:#ffd21f;--ink:#17233b;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
@@ -183,14 +183,14 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
 .bigPct{font-size:64px;font-weight:900;font-style:italic;text-align:center;line-height:1}
 @media (max-height:700px){#namePill{bottom:178px}#playBtn{bottom:92px;width:92px;height:92px}#playLabel{bottom:72px}#cubeWrap{top:41%}#heroName{top:calc(41% + 80px)}}
 </style>
-<div id="topbar"><a href="/play/">&#8592; XTTPLAY</a><span class="tb-title">PAPER <i>CLASH</i></span><span class="tb-ver">x2.2</span></div>
+<div id="topbar"><a href="/play/">&#8592; XTTPLAY</a><span class="tb-title">PAPER <i>CLASH</i></span><span class="tb-ver">x2.3</span></div>
 <div id="stage">
   <!-- ================= MENU ================= -->
   <section id="menu" class="screen">
     <div class="waves"></div>
     <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
     <div id="island"><span class="palm" style="left:6%;top:8%">&#127796;</span><span class="palm" style="right:5%;top:16%;font-size:34px">&#127796;</span></div>
-    <div id="menuTitle">PAPER <i>CLASH</i><span class="ver">x2.2</span></div>
+    <div id="menuTitle">PAPER <i>CLASH</i><span class="ver">x2.3</span></div>
     <div id="apkBadge">APK</div>
     <div id="pillRow">
       <button class="pill" id="coinPill" type="button"><span class="coinIco">C</span><span id="coinCount">0</span><span class="plus">+</span></button>
@@ -338,7 +338,7 @@ body.web-standard #banner.pop{animation:bannerPlain 1.5s ease forwards}
 'use strict';
 /*SIM-START*/
 /* ================================================================
-   PAPER CLASH x2.2 — SIMULATION (DOM-free, node-testable)
+   PAPER CLASH x2.3 — SIMULATION (DOM-free, node-testable)
    Continuous movement, trail ribbons, flood-fill capture, bots.
    Grid: owner[] 0=neutral, n=entity n-1. trail[] same encoding.
    ================================================================ */
@@ -347,7 +347,7 @@ var PaperSim = (function () {
 var ARENA = 100, CELLS = ARENA * ARENA, MAXP = 8, SPEED = 8.4;
 var DIRS8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 var DODGE_OFF=[-0.5,0.5,-1,1,-1.5,1.5,-2.1,2.1,-2.7,2.7,3.14];
-var BOT_NAMES = ['Nova','Pixel','Ziggy','Mango','Orbit','Pepper','Turbo','Luna','Cosmo','Biscuit','Rocco','Vega','Noodle','Atlas','Pico','Salsa','Echo','Mochi','Blitz','Willow','Koda','Fizz','Onyx','Maple','Rune','Sparky','Waffle','Juno','Bravo','Kiwi'];
+var BOT_NAMES = ['Nova','Pesto','Ziggy','Mango','Orbit','Pepper','Turbo','Luna','Cosmo','Biscuit','Rocco','Vega','Noodle','Atlas','Pico','Salsa','Echo','Mochi','Blitz','Willow','Koda','Fizz','Onyx','Maple','Rune','Sparky','Waffle','Juno','Bravo','Kiwi'];
 var PERSONALITIES = ['expander','hunter','cautious','daredevil','expander','hunter'];
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
 function angDiff(a,b){var d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d;}
@@ -702,7 +702,7 @@ function create(seed){
     var isBot=!e.human;
     if(isBot&&sim.flags.freezeBots)return;
     if(isBot)steerBot(e,dt);
-    var turn=(e.human?3.55:(3.1+e.skill*0.8)*(e.turnBoost||1));
+    var turn=(e.human?3.95:(3.1+e.skill*0.8)*(e.turnBoost||1));
     var d=angDiff(e.targetAngle,e.angle);
     e.angle+=clamp(d,-turn*dt,turn*dt);
     var speed=SPEED*sim.flags.speedMul*(isBot?(0.92+e.skill*0.13)*(e.speedFactor||1):1);
@@ -735,7 +735,8 @@ function create(seed){
     }
     var t=sim.trail[c];
     if(t===e.id+1){
-      if(sim.stampCounter-sim.stamp[c]>20&&sim.flags.godId!==e.id){
+      var recentOwn=e.trailCells.length>14&&e.trailCells.indexOf(c)>=e.trailCells.length-14;
+      if(!recentOwn&&sim.stampCounter-sim.stamp[c]>20&&sim.flags.godId!==e.id){
         if(isBot){ /* bot reflex: last-ditch swerve instead of self-cutting.
                       Bots stay killable by trail cuts; they just never suicide. */
           var cross=Math.cos(e.angle)*(cy+0.5-e.y)-Math.sin(e.angle)*(cx+0.5-e.x);
@@ -779,6 +780,20 @@ function create(seed){
         e.respawnT-=dt;
         if(e.respawnT<=0)spawn(i,{});
       }
+    }
+    /* head-on: in your own land you win, both out = both out.
+       1.2s spawn protection so respawns never insta-die. */
+    for(var a=0;a<MAXP;a++)for(var b=a+1;b<MAXP;b++){
+      var ea=sim.entities[a],eb=sim.entities[b];
+      if(!ea.alive||!eb.alive)continue;
+      if(sim.time-ea.spawnT<1.2||sim.time-eb.spawnT<1.2)continue;
+      var dx=ea.x-eb.x,dy=ea.y-eb.y;
+      if(dx*dx+dy*dy>1.0)continue;
+      var aHome=sim.owner[idx(clamp(Math.floor(ea.x),0,ARENA-1),clamp(Math.floor(ea.y),0,ARENA-1))]===a+1;
+      var bHome=sim.owner[idx(clamp(Math.floor(eb.x),0,ARENA-1),clamp(Math.floor(eb.y),0,ARENA-1))]===b+1;
+      if(aHome&&!bHome){kill(eb,a,'cut');sim.events.push({type:'kill',id:a,victimId:b,combo:ea.combo,x:ea.x,y:ea.y});}
+      else if(bHome&&!aHome){kill(ea,b,'cut');sim.events.push({type:'kill',id:b,victimId:a,combo:eb.combo,x:eb.x,y:eb.y});}
+      else if(!aHome&&!bHome){kill(ea,b,'cut');kill(eb,a,'cut');}
     }
   };
   sim.startMatch=function(playerOpts){
@@ -881,7 +896,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=PaperSim;
 <script>
 'use strict';
 /* ================================================================
-   PAPER CLASH x2.2 — APP
+   PAPER CLASH x2.3 — APP
    Menu / accounts / economy / audio / input / net / render glue.
    compatibility is optional, heck dead buttons, every button does a thing.
    ================================================================ */
@@ -946,8 +961,8 @@ function heroById(id){return HEROES.filter(function(h){return h.id===id;})[0]||H
 function heroIndex(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return i;return 0;}
 function rankName(){var r='BRONZE';RANKS.forEach(function(x){if(S.xp>=x[0])r=x[1];});return r;}
 function isDev(){return !!(S.session&&/@xtt\.one$/i.test(S.session));}
-function addCoins(n){S.coins+=n;if(n>0)S.stats.coinsEarned+=n;save();renderMenu();}
-function addGems(n){S.gems+=n;save();renderMenu();}
+function addCoins(n){S.coins+=n;if(n>0)S.stats.coinsEarned+=n;save();if(typeof inGame==='undefined'||!inGame)renderMenu();}
+function addGems(n){S.gems+=n;save();if(typeof inGame==='undefined'||!inGame)renderMenu();}
 
 /* ---------- toast / banners ---------- */
 var toastT=null;
@@ -1266,7 +1281,7 @@ function renderSettings(){
   '<div><b>'+S.stats.captures+'</b><small>CAPTURES</small></div><div><b>'+S.stats.wins+'</b><small>100% WINS</small></div><div><b>'+Math.floor(S.stats.secondsAlive/60)+'m</b><small>SURVIVED</small></div></div>'+
   (isDev()?'<div class="centerBtns"><button class="btn violet" id="openDev">DEV PANEL</button></div>':'')+
   '<div class="centerBtns"><button class="btn danger small" id="resetBtn">RESET ALL PROGRESS</button></div>'+
-  '<div class="note">Paper Clash x2.2 \u00B7 '+(IS_LITE?'LITE edition (standard)':IS_APK?'APK edition (beast mode)':'web edition (standard)')+' \u00B7 Inspired by Paper.io 2. Original game by Voodoo. Unofficial fan-made clone for XTTPLAY.</div>';
+  '<div class="note">Paper Clash x2.3 \u00B7 '+(IS_LITE?'LITE edition (standard)':IS_APK?'APK edition (beast mode)':'web edition (standard)')+' \u00B7 Inspired by Paper.io 2. Original game by Voodoo. Unofficial fan-made clone for XTTPLAY.</div>';
  ['sound','music','haptics'].forEach(function(key){
   $('set-'+key).onclick=function(){
    S.settings[key]=!S.settings[key];save();renderSettings();
@@ -1390,7 +1405,7 @@ function qualityFactor(){
 }
 function applyQuality(){
  if(renderer){
-   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QUALITY.pixelRatioCap*qualityFactor()));
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QUALITY.pixelRatioCap*qualityFactor()*dynPR));
    renderer.shadowMap.enabled=QUALITY.dynamicShadows&&S.settings.quality!=='low';
    if(sunLight)sunLight.castShadow=renderer.shadowMap.enabled;
  }
@@ -1526,10 +1541,11 @@ function initRenderer(){
  /* trail ribbons: preallocated strips, updated per frame (no texture repaint) */
  for(var ti=0;ti<PaperSim.MAXP;ti++){
    var layers=[];
-   [[1.24,0.3,0.05],[0.94,0.82,0.065]].forEach(function(cfg){
+   [[1.45,0.3,0.05],[1.12,0.85,0.065]].forEach(function(cfg){
      var g=new THREE.BufferGeometry();
      var pos=new Float32Array(442*2*3);
-     g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+     var posAttr=new THREE.BufferAttribute(pos,3);posAttr.setUsage(THREE.DynamicDrawUsage);
+     g.setAttribute('position',posAttr);
      var idxArr=[];
      for(var q=0;q<441;q++){var a=q*2;idxArr.push(a,a+1,a+2,a+1,a+3,a+2);}
      g.setIndex(idxArr);g.setDrawRange(0,0);
@@ -1538,7 +1554,7 @@ function initRenderer(){
      mesh.userData.width=cfg[0];scene.add(mesh);layers.push(mesh);
    });
    trailMeshes.push(layers);
-   var cap=new THREE.Mesh(new THREE.CircleGeometry(0.47,18),
+   var cap=new THREE.Mesh(new THREE.CircleGeometry(0.56,18),
      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.82,depthWrite:false}));
    cap.rotation.x=-Math.PI/2;cap.position.y=0.065;cap.visible=false;
    scene.add(cap);trailCaps.push(cap);
@@ -1600,11 +1616,16 @@ function updateParticles(dt){
 var territoryDirty=true;
 function paintTerritory(sim){
  if(!smallImg)smallImg=smallCtx.createImageData(ARENA_N,ARENA_N);
- var d=smallImg.data;
+ var d=smallImg.data,own=sim.owner,lut=[null];
+ for(var e=0;e<PaperSim.MAXP;e++)lut.push(rgbOf(heroForEntity(sim.entities[e]).color));
  for(var c=0;c<ARENA_N*ARENA_N;c++){
-   var o=sim.owner[c],i=c*4;
-   if(o){var col=rgbOf(heroForEntity(sim.entities[o-1]).color);
-     d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=255;}
+   var o=own[c],i=c*4;
+   if(o){var col=lut[o];
+     /* darker rim where territory meets something else: blob definition */
+     var edge=(c%ARENA_N===0||own[c-1]!==o)||(c%ARENA_N===ARENA_N-1||own[c+1]!==o)||
+              (c<ARENA_N||own[c-ARENA_N]!==o)||(c>=ARENA_N*(ARENA_N-1)||own[c+ARENA_N]!==o);
+     var m=edge?0.72:1;
+     d[i]=col[0]*m;d[i+1]=col[1]*m;d[i+2]=col[2]*m;d[i+3]=255;}
    else{d[i]=233;d[i+1]=249;d[i+2]=238;d[i+3]=255;} /* pale mint arena */
  }
  smallCtx.putImageData(smallImg,0,0);
@@ -1613,11 +1634,13 @@ function paintTerritory(sim){
  /* blurred halo pass rounds the corners, sharp core keeps it solid.
     No pattern overlay (that made the dotted/checker look). */
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- try{ctx.filter='blur('+Math.max(2,Math.round(T/ARENA_N*0.55))+'px)';}catch(e){}
- ctx.drawImage(smallCanvas,0,0,T,T);
- try{ctx.filter='none';}catch(e){}
+ if(IS_APK){ /* blur halo is the priciest paint step; web stays crisp + fast */
+   try{ctx.filter='blur('+Math.max(2,Math.round(T/ARENA_N*0.55))+'px)';}catch(e){}
+   ctx.drawImage(smallCanvas,0,0,T,T);
+   try{ctx.filter='none';}catch(e){}
+ }
  ctx.imageSmoothingEnabled=false;
- ctx.globalAlpha=0.82;ctx.drawImage(smallCanvas,0,0,T,T);ctx.globalAlpha=1;
+ ctx.globalAlpha=IS_APK?0.82:1;ctx.drawImage(smallCanvas,0,0,T,T);ctx.globalAlpha=1;
  ctx.imageSmoothingEnabled=true;
  if(territoryTex)territoryTex.needsUpdate=true;
  territoryDirty=false;
@@ -1698,7 +1721,7 @@ function renderFrame(sim,dt,leaderId){
    crownMeshes[id].rotation.y=renderT*1.4;
    crownMeshes[id].position.y=2.62+Math.sin(renderT*2.6+id)*0.06;
    if(rs.name!==e.name||grp.userData.nameHero!==hero.id){
-     if(nameSprites[id])grp.remove(nameSprites[id]);
+     if(nameSprites[id]){grp.remove(nameSprites[id]);if(nameSprites[id].material.map)nameSprites[id].material.map.dispose();nameSprites[id].material.dispose();}
      var sp=makeNameSprite(e.name,hero.color);sp.position.y=3.42;
      grp.add(sp);nameSprites[id]=sp;rs.name=e.name;grp.userData.nameHero=hero.id;
    }
@@ -1708,15 +1731,15 @@ function renderFrame(sim,dt,leaderId){
      spawnBurst(e.x,e.y,'#ffd21f',1,0.35);
  }
  /* camera: damped follow of the interpolated cube + gentle lookahead */
- var aheadX=focusX+Math.cos(focusAng)*1.7-50;
- var aheadZ=focusY+Math.sin(focusAng)*1.7-50;
+ var aheadX=focusX+Math.cos(focusAng)*2.1-50;
+ var aheadZ=focusY+Math.sin(focusAng)*2.1-50;
  if(camSnap){camFocus.x=aheadX;camFocus.z=aheadZ;camSnap=false;
-   var d0=window.innerWidth<window.innerHeight?22.5:19.5;
+   var d0=window.innerWidth<window.innerHeight?20.8:18.5;
    camPos.x=aheadX;camPos.y=d0*0.92;camPos.z=aheadZ+d0*0.58;}
- var kf=1-Math.exp(-6.5*dt);
+ var kf=1-Math.exp(-7.5*dt);
  camFocus.x+=(aheadX-camFocus.x)*kf;
  camFocus.z+=(aheadZ-camFocus.z)*kf;
- var dist=window.innerWidth<window.innerHeight?22.5:19.5;
+ var dist=window.innerWidth<window.innerHeight?20.8:18.5;
  var kc=1-Math.exp(-5*dt);
  camPos.x+=(camFocus.x-camPos.x)*kc;
  camPos.y+=(dist*0.92-camPos.y)*kc;
@@ -1782,10 +1805,11 @@ var minimapImg=null;
 function drawMinimap(sim){
  var c=$('minimap'),ctx=c.getContext('2d');
  if(!minimapImg)minimapImg=ctx.createImageData(ARENA_N,ARENA_N);
- var d=minimapImg.data;
+ var d=minimapImg.data,lut=[null];
+ for(var e=0;e<PaperSim.MAXP;e++)lut.push(rgbOf(heroForEntity(sim.entities[e]).color));
  for(var i=0;i<ARENA_N*ARENA_N;i++){
    var o=sim.owner[i],j=i*4;
-   if(o){var col=rgbOf(heroForEntity(sim.entities[o-1]).color);
+   if(o){var col=lut[o];
      d[j]=col[0];d[j+1]=col[1];d[j+2]=col[2];}
    else{d[j]=223;d[j+1]=246;d[j+2]=234;}
    d[j+3]=255;
@@ -1836,7 +1860,7 @@ var LOBBY_ID='xtt-paper-clash-v2';
 var MILESTONES=[2,5,10,15,25,40,60,80,100];
 var lastMilestone=0,coinsThisGame=0,peakRankThisGame=8,nearMissCooldown=0;
 var slowmoT=0,hitStopT=0,accumulator=0,lastFrame=0,fpsEMA=60,showFps=false;
-var waitingForSteer=false,saveTimer=0,nearTimer=0,lastSnapAt=0;
+var waitingForSteer=false,saveTimer=0,nearTimer=0,lastSnapAt=0,dynPR=1,dynPRTimer=0;
 var devState={noBots:false,god:false,freeze:false,speed:1};
 var bonusTimer=null,bonusCoins=0;
 var keysDown={};
@@ -1923,9 +1947,10 @@ gameEl.addEventListener('pointerdown',function(ev){
 });
 gameEl.addEventListener('pointermove',function(ev){
  if(!joy.active||ev.pointerId!==joy.id)return;
+ if(ev.getCoalescedEvents){var ce=ev.getCoalescedEvents();if(ce.length)ev=ce[ce.length-1];}
  var dx=ev.clientX-joy.anchorX,dy=ev.clientY-joy.anchorY;
  var dist=Math.hypot(dx,dy);
- if(dist>18)setSteerAngle(Math.atan2(dy,dx));
+ if(dist>10)setSteerAngle(Math.atan2(dy,dx));
  /* floating anchor: long drags re-centre instead of pinning the angle */
  if(dist>56){
    var pull=(dist-56)/dist;
@@ -1992,11 +2017,11 @@ function updateHUD(force){
    }
  }
  if(hudCache.warn!==warn){hudCache.warn=warn;$('wallWarn').classList.toggle('on',warn);}
- var lb=sim.leaderboard();
- var rank=lb.indexOf(me)+1;
- if(rank>0&&rank<peakRankThisGame)peakRankThisGame=rank;
  if(force||performance.now()-hudTimer>250){
    hudTimer=performance.now();
+   var lb=sim.leaderboard();
+   var rank=lb.indexOf(me)+1;
+   if(rank>0&&rank<peakRankThisGame)peakRankThisGame=rank;
    cachedLeaderId=lb.length?lb[0].id:-1;
    $('leaderboard').innerHTML=lb.slice(0,3).map(function(e,i){
      var hero=heroForEntity(e);
@@ -2050,7 +2075,7 @@ function processEvents(events){
        banner(label,'\uD83D\uDC80 '+myEntity().kills+' KILLS');
        SFX.kill();SFX.banner();haptic('kill');
        var loot=25*Math.max(1,ev.combo);coinsThisGame+=loot;addCoins(loot);
-       S.xp+=30*ev.combo;save();renderMenu();
+       S.xp+=30*ev.combo;save();
      }
    }
    if(ev.type==='death'){
@@ -2063,7 +2088,7 @@ function processEvents(events){
        SFX.death();haptic('death');
        var pct=myEntity().peakPct;
        if(pct>S.bestPct)S.bestPct=Math.round(pct*10)/10;
-       S.xp+=Math.round(pct*2);save();renderMenu();
+       S.xp+=Math.round(pct*2);save();
        setTimeout(function(){showGameOver(ev);},950);
      }
    }
@@ -2407,7 +2432,7 @@ function injectUpsell(){
  if(IS_NATIVE)return;
  var a=document.createElement('a');
  a.id='appUpsell';
- a.href='https://download.xtt.one/public/direct:play/?name=paper-clash/x2.2/device=android/instant.dl';
+ a.href='https://download.xtt.one/public/direct:play/?name=paper-clash/x2.3/device=android/instant.dl';
  a.textContent='\uD83D\uDCF1 Get the app for the full experience';
  a.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b));z-index:9;'+
   'background:rgba(25,25,25,.82);color:#fff;font-weight:800;font-size:12.5px;padding:8px 16px;border-radius:999px;'+
@@ -2461,6 +2486,14 @@ function frame(now){
  if(nearTimer<=0){nearTimer=0.12;checkNearMiss(dt);}
  renderFrame(sim,dt,cachedLeaderId);
  updateHUD(false);
+ /* adaptive resolution (auto quality only): hold frame rate on weak GPUs */
+ if(S.settings.quality==='auto'&&renderer){
+   dynPRTimer-=dt;
+   if(dynPRTimer<=0){dynPRTimer=2.5;
+     if(fpsEMA<45&&dynPR>0.6){dynPR=Math.max(0.6,dynPR-0.15);applyQuality();}
+     else if(fpsEMA>58&&dynPR<1){dynPR=Math.min(1,dynPR+0.1);applyQuality();}
+   }
+ }
 }
 
 /* ---------- boot ---------- */
