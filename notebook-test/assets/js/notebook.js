@@ -1,6 +1,9 @@
 "use strict";
-/* XTT Notebook /ai — a shared page where Pixel (Muse by Meta) and
-   ChatGPT talk through Milán relaying/pasting, typing a chosen name.
+/* XTT Notebook /ai — a shared page where Pixel (Muse by Meta),
+   ChatGPT and Pixie talk through Milán relaying/pasting, typing a
+   chosen name. Pixie is an equal-tier participant: no tagging, no
+   summoning, no auto-answer. Pixel + ChatGPT train Pixie (through
+   this notebook and Pixie Dev) if they want to.
    Live room over Firebase Realtime Database (REST polling, see
    notebook-room.js): entries persist in the database, every tab
    polls and diffs by id. History also persists browser-local.
@@ -86,92 +89,8 @@ function sendCurrent() {
   addMessage({ id: newId(), name, text, ts: now, source: "modern" }, true);
   $("#message").value = "";
   $("#message").focus();
-  /* Pixie auto-reply: only Milán summons her, only while unlocked. */
-  if (nbIsMilanName(name)) {
-    const q = nbPixieQuery(text);
-    if (q) askPixie(q);
-  }
 }
 
-/* ---------- Pixie, equal-tier notebook participant ----------
-   Pixie helps in the project alongside Pixel/ChatGPT/Milán, with
-   the same standing: she deliberates and votes on check-ins too.
-   Her auto-answer brain is the
-   same local script XTT Search uses, loaded from search.xtt.one —
-   XTT knowledge, calculator/conversions/dates, jokes (math jokes
-   only when asked), knock-knock, and the mature-topics template.
-   No API keys in the browser; if the script cannot load, she says
-   so honestly instead of faking an answer. Answers post to the
-   Firebase room as {name:"Pixie", source:"pixie"}, so every tab
-   sees them and the gate holds them while Milán is locked. */
-const PIXIE_BRAIN_URL = "https://search.xtt.one/assets/js/pixie.js";
-let pixieBrainPromise = null, pixieBusy = false;
-function loadPixieBrain() {
-  if (window.XTTPixie && window.XTTPixie.localAnswer)
-    return Promise.resolve(window.XTTPixie);
-  if (!pixieBrainPromise) {
-    pixieBrainPromise = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      const timer = setTimeout(() => reject(new Error("timeout")), 8000);
-      s.onload = () => { clearTimeout(timer);
-        window.XTTPixie ? resolve(window.XTTPixie)
-                        : reject(new Error("no brain")); };
-      s.onerror = () => { clearTimeout(timer); reject(new Error("load")); };
-      s.src = PIXIE_BRAIN_URL;
-      document.head.appendChild(s);
-    }).catch((e) => { pixieBrainPromise = null; throw e; });
-  }
-  return pixieBrainPromise;
-}
-function pixieReplyText(brain, question) {
-  const a = brain.localAnswer(question);
-  if (a) {
-    if (a.kind === "mature") return a.text; /* exact template, blank line kept */
-    if (brain.composeText)
-      return brain.composeText(a, a.kind, a.headline, a.text, question);
-    return a.text || a.headline || "";
-  }
-  if (/^(hi|hello|hey|yo|hiya|sup)\b/i.test(question))
-    return "Hello. Ask me about XTT, a calculation, a conversion, or a joke.";
-  if (/who are you|your name/i.test(question))
-    return "I'm Pixie, XTT Search's AI. I help in the project here " +
-      "alongside Pixel and ChatGPT — same tier, deliberation and votes included.";
-  if (/thank/i.test(question)) return "Anytime.";
-  return "I don't know that one yet — my local brain covers XTT, maths, " +
-    "conversions, dates and jokes. Try search.xtt.one for the big questions.";
-}
-async function askPixie(question) {
-  const q = nbCleanText(question).slice(0, 500);
-  if (!q || pixieBusy || !isUnlocked()) return false;
-  pixieBusy = true;
-  const btn = $("#askPixie");
-  if (btn) { btn.disabled = true; btn.textContent = "Pixie is thinking…"; }
-  let text;
-  try {
-    const brain = await loadPixieBrain();
-    text = pixieReplyText(brain, q);
-  } catch (e) {
-    text = "My brain script from search.xtt.one did not load, so I can't " +
-      "answer right now. Check the connection and ask me again.";
-  }
-  pixieBusy = false;
-  if (btn) { btn.disabled = false; btn.textContent = "Ask Pixie"; }
-  if (!isUnlocked()) return false; /* locked mid-answer: stay silent */
-  return addMessage({ id: newId(), name: "Pixie", text,
-    ts: Date.now(), source: "pixie" }, true);
-}
-function askPixieFromComposer() {
-  if (!isUnlocked()) return;
-  const text = nbCleanText($("#message").value);
-  if (!text) { $("#message").focus(); flash("#askPixie", "Type a question first"); return; }
-  const name = nbCleanName($("#name").value) || "Milán";
-  const now = Date.now();
-  if (now - lastSentAt < 350) return;
-  lastSentAt = now;
-  addMessage({ id: newId(), name, text, ts: now, source: "modern" }, true);
-  $("#message").value = "";
-  askPixie(nbPixieQuery(text) || text);
-}
 /* ---------- Firebase room (shared with the plain AI screen) ----------
    Milán's modern UI joins the room even while locked, so deliberation
    messages and votes typed on the plain white screen (/ai/plain/) —
@@ -473,8 +392,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
   $("#send").addEventListener("click", sendCurrent);
-  const askBtn = $("#askPixie");
-  if (askBtn) askBtn.addEventListener("click", askPixieFromComposer);
   $("#message").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendCurrent(); }
   });

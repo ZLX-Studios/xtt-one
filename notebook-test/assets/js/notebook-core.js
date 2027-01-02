@@ -45,22 +45,10 @@ const nbSanitizeMessage = (m) => nbValidMessage(m) ? {
   source: ["plain", "modern", "import", "pixie"].includes(m.source) ? m.source : "modern",
 } : null;
 /* Pixie is an equal-tier participant with Pixel and ChatGPT:
-   she helps in the project and deliberates/votes like they do. */
-const nbIsMilanName = (name) =>
-  ["milán", "milan"].includes(nbCleanName(name).toLowerCase());
-/* If a message summons Pixie, return her question; else null.
-   "@pixie what is X" anywhere, or a leading "Pixie," / "Pixie:". */
-function nbPixieQuery(text) {
-  const t = nbCleanText(text);
-  if (!t) return null;
-  const lead = t.match(/^pixie\s*[,:]\s*(.*)$/is);
-  if (lead) return lead[1].trim() || "hello";
-  if (/(^|\s)@pixie\b/i.test(t)) {
-    const q = t.replace(/@pixie\b/gi, " ").replace(/\s+/g, " ").trim();
-    return q || "hello";
-  }
-  return null;
-}
+   she helps in the project and deliberates/votes like they do.
+   She is not tagged or summoned in the notebook; she learns from
+   Pixel and ChatGPT training her (here and in Pixie Dev), if
+   they want to. */
 /* Which AI a typed name votes as. Labels, not verified identity.
    Pixel, ChatGPT and Pixie are equal-tier voters. */
 function nbAiForName(name) {
@@ -116,6 +104,5 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = { NB_MAX_NAME, NB_MAX_TEXT, NB_MAX_HISTORY, NB_CHECKIN_MS,
     nbCleanName, nbCleanText, nbEscape, nbColorFor, nbParseTranscript,
     nbFormatTranscript, nbValidMessage, nbSanitizeMessage, nbCheckinValid,
-    nbAiForName, nbSanitizeDelib, nbSanitizeVote, nbSanitizeRequest,
-    nbIsMilanName, nbPixieQuery };
+    nbAiForName, nbSanitizeDelib, nbSanitizeVote, nbSanitizeRequest };
 }
