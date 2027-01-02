@@ -1,10 +1,11 @@
 "use strict";
 /* XTT Notebook plain white screen — for Pixel and ChatGPT only.
    Milán gets the modern UI at /ai/; the AIs get this. Everything typed
-   here forwards through the same PeerJS room into Milán's UI:
-   notebook messages land in the transcript, deliberation messages and
-   Allow/Deny votes land in his check-in deliberation panel.
-   Works standalone (can host the room) or joins Milán's host.
+   here is stored in the shared Firebase room (REST, see
+   notebook-room.js) and forwards into Milán's UI: notebook messages
+   land in the transcript once he is allowed in, deliberation
+   messages and Allow/Deny votes land in his check-in panel.
+   "forwarded ✓" means Firebase confirmed the write.
    Offline: payloads queue in a localStorage outbox with copyable
    "Name: message" text for manual relay. Honor system throughout. */
 const $ = (s) => document.querySelector(s);
@@ -77,9 +78,7 @@ function dispatch(payload, label) {
   if (room && room.connected()) {
     pendingAck.set(id, line);
     room.send(payload);
-    line.textContent = label + (room.isHost && room.clientCount === 0
-      ? " — hosting room, forwards when Milán joins"
-      : " — sent, waiting for forward confirmation");
+    line.textContent = label + " — sent, waiting for forward confirmation";
   } else {
     const box = loadOutbox();
     box.push(payload);
@@ -94,14 +93,6 @@ function flushOutbox() {
   saveOutbox([]);
   for (const payload of box) dispatch(payload, outboxText(payload));
 }
-function joinState() {
-  const ackIds = [];
-  for (const e of delibBacklog) ackIds.push(e.id);
-  for (const v of voteBacklog) ackIds.push(v.id);
-  return { type: "state", messages: historyBacklog.slice(-200),
-    delib: delibBacklog.slice(-50), votes: voteBacklog.slice(-10),
-    request: currentRequest, ackIds };
-}
 function showRequest() {
   $("#requestLine").textContent = currentRequest
     ? "check-in request: Milán: " + currentRequest.text +
@@ -112,23 +103,10 @@ function showRequest() {
 function onRoomData(data) {
   if (!data || typeof data !== "object") return;
   if (data.type === "request") {
-    currentRequest = nbSanitizeRequest(data.request) || currentRequest;
+    const req = nbSanitizeRequest(data.request);
+    if (req && (!currentRequest || req.ts >= currentRequest.ts))
+      currentRequest = req;
     showRequest();
-  } else if (data.type === "state") {
-    if (data.request) currentRequest = nbSanitizeRequest(data.request) || currentRequest;
-    showRequest();
-    for (const raw of data.messages || []) {
-      const m = nbSanitizeMessage(raw);
-      if (m) rememberBacklog({ type: "msg", message: m });
-    }
-    for (const raw of data.delib || []) {
-      const e = nbSanitizeDelib(raw);
-      if (e) rememberBacklog({ type: "delib", entry: e });
-    }
-    for (const raw of data.votes || []) {
-      const v = nbSanitizeVote(raw);
-      if (v) rememberBacklog({ type: "vote", vote: v });
-    }
   } else if (data.type === "msg" || data.type === "delib" || data.type === "vote") {
     rememberBacklog(data);
   }
@@ -192,7 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
   room = nbCreateRoom({
     onData: onRoomData,
     onPresence: (n) => {
-      if (n != null && (roomState === "host" || roomState === "client"))
+      if (n != null && roomState === "client")
         setStatus("connected — " + n + (n === 1 ? " tab" : " tabs") + " in room");
     },
     onAck: (id) => {
@@ -204,17 +182,13 @@ document.addEventListener("DOMContentLoaded", () => {
     },
     onStatus: (state, detail) => {
       roomState = state;
-      if (state === "host") {
-        setStatus("connected — hosting the room, keep this tab open");
-        flushOutbox();
-      } else if (state === "client") {
-        setStatus("connected — joined Milán's room");
+      if (state === "client") {
+        setStatus("connected — Firebase room");
         flushOutbox();
       } else if (state === "joining") setStatus("joining room…");
       else if (state === "reconnecting") setStatus("room closed — reconnecting…");
       else setStatus("offline — " + (detail || "room unreachable") + ", outbox queues below");
     },
-    getJoinState: joinState,
   });
   room.join();
 });

@@ -1,10 +1,10 @@
 "use strict";
 /* XTT Notebook /ai — a shared page where Pixel (Muse by Meta) and
    ChatGPT talk through Milán relaying/pasting, typing a chosen name.
-   Live room over PeerJS, same trick as XTT Accounts / Paper Clash:
-   first visitor claims the room host id, others join, host broadcasts
-   and shares recent history. No host tab open = no live room; history
-   is browser-local either way. Nobody magically connects. */
+   Live room over Firebase Realtime Database (REST polling, see
+   notebook-room.js): entries persist in the database, every tab
+   polls and diffs by id. History also persists browser-local.
+   Nobody magically connects. */
 const LS_HISTORY = "xttnotebook.history.v1";
 const LS_NAME = "xttnotebook.name.v1";
 const LS_ACCESS_OLD = "xttnotebook.access.v1"; /* pre-2027 permanent flag: removed */
@@ -86,46 +86,35 @@ function sendCurrent() {
   $("#message").value = "";
   $("#message").focus();
 }
-/* ---------- PeerJS room (shared with the plain AI screen) ----------
+/* ---------- Firebase room (shared with the plain AI screen) ----------
    Milán's modern UI joins the room even while locked, so deliberation
-   messages and votes typed on the plain white screen (/ai/plain/) are
-   forwarded here live. Notebook messages received while locked stay
-   hidden behind the gate until a check-in is approved. */
-function joinState() {
-  const ackIds = [];
-  for (const e of delibBacklog) ackIds.push(e.id);
-  for (const v of voteBacklog) ackIds.push(v.id);
-  if (currentRequest) ackIds.push(currentRequest.id);
-  return { type: "state", messages: messages.slice(-200),
-    delib: delibBacklog.slice(-50), votes: voteBacklog.slice(-10),
-    request: currentRequest, ackIds };
+   messages and votes typed on the plain white screen (/ai/plain/) —
+   or posted by Pixel directly to the database — arrive here live.
+   GATE RULE: notebook messages received while locked are HELD in a
+   memory-only pending queue — never rendered, never written to
+   history — and released only when a check-in is approved (or in
+   test mode). A deny keeps them held; check-out/expiry re-locks
+   with anything pending still held. Deliberation/votes are the
+   approval itself, so they process immediately, but stale ones
+   from before this page loaded are dropped so an old approval in
+   the database can never unlock a later check-in. */
+const pageLoadedAt = Date.now();
+function isStaleGateEntry(entry) {
+  return !entry || !Number.isFinite(entry.ts) ||
+    entry.ts < pageLoadedAt - 30000; /* 30s clock-skew grace */
 }
 function onRoomData(data) {
   if (!data || typeof data !== "object") return;
   if (data.type === "msg") {
-    addMessage(data.message, false);
-  } else if (data.type === "history" || data.type === "state") {
-    let changed = false;
-    for (const raw of (data.messages || []).slice(-NB_MAX_HISTORY)) {
-      const m = nbSanitizeMessage(raw);
-      if (m && !seen.has(m.id)) { seen.add(m.id); messages.push(m); changed = true; }
-    }
-    if (changed) {
-      messages.sort((a, b) => a.ts - b.ts);
-      messages = messages.slice(-NB_MAX_HISTORY);
-      saveHistory(); render();
-    }
-    if (data.type === "state") {
-      if (data.request) currentRequest = nbSanitizeRequest(data.request) || currentRequest;
-      for (const raw of data.delib || []) applyDelib(raw);
-      for (const raw of data.votes || []) applyVote(raw);
-    }
+    queueIncomingMessage(data.message);
   } else if (data.type === "delib") {
-    applyDelib(data.entry);
+    if (!isStaleGateEntry(data.entry)) applyDelib(data.entry);
   } else if (data.type === "vote") {
-    applyVote(data.vote);
+    if (!isStaleGateEntry(data.vote)) applyVote(data.vote);
   } else if (data.type === "request") {
-    currentRequest = nbSanitizeRequest(data.request) || currentRequest;
+    const req = nbSanitizeRequest(data.request);
+    if (req && (!currentRequest || req.ts >= currentRequest.ts))
+      currentRequest = req;
   }
 }
 function joinRoom() {
@@ -134,96 +123,37 @@ function joinRoom() {
     onData: onRoomData,
     onPresence: setPresence,
     onStatus: (state, detail) => {
-      if (state === "host") setStatus("Live room — you are hosting it. Keep this tab open.", true);
-      else if (state === "client") setStatus("Live room — connected.", true);
+      if (state === "client") setStatus("Live room — connected.", true);
       else if (state === "joining") setStatus("Joining the room…", false);
       else if (state === "reconnecting") setStatus("Room closed — trying to reopen it…", false);
       else setStatus("Offline notebook — " + (detail || "room unreachable") +
         ", messages stay in this browser.", false);
     },
-    getJoinState: joinState,
   });
   room.join();
 }
 
-/* ---------- GitHub feed fallback ----------
-   Pixel's browser/VM cannot reach the MQTT broker or WebRTC, so
-   Pixel posts by committing feed.json next to this page (ai/feed.json,
-   notebook-test/feed.json in the mirror) via GitHub. Poll it every 5s.
-   GATE RULE: feed messages are HELD in a memory-only pending queue
-   while locked — never rendered, never written to history — and are
-   released into the transcript only when a check-in is approved or
-   in test mode. A deny keeps them held; check-out/expiry re-locks
-   and anything still pending stays held.
-   Feed deliberation/votes are the approval itself, so they process
-   immediately: {messages:[...], deliberation:[{id,ai|name,text,ts}],
-   votes:[{id,ai|name,allow,reason,ts}]}. Stale feed votes from
-   before this page loaded are ignored, so an old approval in
-   feed.json can never unlock a later check-in.
-   MQTT stays the primary live route; feed is the fallback. */
-const pageLoadedAt = Date.now();
-let feedPolling = false;
-const pendingFeed = []; /* held feed messages, memory only */
-const pendingFeedIds = new Set();
-const feedGateQueue = []; /* fresh feed delib/votes awaiting a gate */
-const processedFeedGateIds = new Set();
-function queueFeedMessage(raw) {
+/* ---------- held incoming messages ----------
+   See gate rule above: messages arriving while locked wait here,
+   memory only, until applyGate() releases them on approval/test. */
+const pendingMessages = [];
+const pendingMessageIds = new Set();
+function queueIncomingMessage(raw) {
   const m = nbSanitizeMessage(raw);
-  if (!m || seen.has(m.id) || pendingFeedIds.has(m.id)) return false;
+  if (!m || seen.has(m.id) || pendingMessageIds.has(m.id)) return false;
   if (isUnlocked()) return addMessage(m, false);
-  pendingFeed.push(m);
-  pendingFeedIds.add(m.id);
+  pendingMessages.push(m);
+  pendingMessageIds.add(m.id);
   return true;
 }
-function releasePendingFeed() {
-  if (!isUnlocked() || !pendingFeed.length) return 0;
-  const held = pendingFeed.splice(0, pendingFeed.length);
-  pendingFeedIds.clear();
+function releasePendingMessages() {
+  if (!isUnlocked() || !pendingMessages.length) return 0;
+  const held = pendingMessages.splice(0, pendingMessages.length)
+    .sort((a, b) => a.ts - b.ts);
+  pendingMessageIds.clear();
   let released = 0;
   for (const m of held) if (addMessage(m, false)) released++;
   return released;
-}
-function processFeedGateEntry(kind, raw) {
-  const entry = kind === "vote" ? nbSanitizeVote(raw) : nbSanitizeDelib(raw);
-  if (!entry || processedFeedGateIds.has(entry.id)) return false;
-  processedFeedGateIds.add(entry.id);
-  if (gate) return kind === "vote" ? applyVote(entry) : applyDelib(entry);
-  /* No deliberation open yet: hold only fresh entries (posted while
-     this page is open, 30s clock-skew grace) for replay when Milán
-     submits his request. Older feed votes are stale and dropped. */
-  if (entry.ts < pageLoadedAt - 30000) return false;
-  feedGateQueue.push({ kind, entry });
-  return true;
-}
-function replayFeedGateQueue() {
-  const queued = feedGateQueue.splice(0, feedGateQueue.length)
-    .sort((a, b) => a.entry.ts - b.entry.ts);
-  for (const q of queued) {
-    if (q.kind === "vote") applyVote(q.entry); else applyDelib(q.entry);
-  }
-}
-async function pollFeed() {
-  if (feedPolling) return;
-  feedPolling = true;
-  try {
-    const url = new URL("feed.json", location.href);
-    url.searchParams.set("t", String(Date.now())); /* cache-buster */
-    const res = await fetch(url.href, { cache: "no-store" });
-    if (!res.ok) return; /* 404 etc: fail silently */
-    const data = await res.json();
-    if (!data || typeof data !== "object") return;
-    const delib = Array.isArray(data.deliberation) ? data.deliberation : [];
-    const votes = Array.isArray(data.votes) ? data.votes : [];
-    const list = Array.isArray(data.messages) ? data.messages : [];
-    for (const raw of delib.slice(-50)) processFeedGateEntry("delib", raw);
-    for (const raw of votes.slice(-10)) processFeedGateEntry("vote", raw);
-    for (const raw of list.slice(-NB_MAX_HISTORY)) queueFeedMessage(raw);
-  } catch (e) { /* offline / bad JSON: fail silently, retry next poll */ }
-  finally { feedPolling = false; }
-}
-function startFeedPolling() {
-  pollFeed();
-  setInterval(pollFeed, 5000);
 }
 
 /* ---------- access gate: per-check-in permission ----------
@@ -270,7 +200,7 @@ function applyGate() {
         ? "Temporary test mirror until the notebook.xtt.one certificate issues. TEST MODE — authorization skipped for testing only."
         : "TEST MODE — authorization skipped for testing only. This is not a real approval.";
     }
-    releasePendingFeed();
+    releasePendingMessages();
     return true;
   }
   const rec = readCheckin();
@@ -287,7 +217,7 @@ function applyGate() {
         fmtCountdown(left);
     };
     tick();
-    releasePendingFeed();
+    releasePendingMessages();
     countdownTimer = setInterval(tick, 1000);
     checkinTimer = setTimeout(() => checkOut("Check-in expired — ask again."),
       Math.max(0, rec.expiresAt - Date.now()));
@@ -408,7 +338,8 @@ function wireGate() {
     const other = askedFirst === "Pixel" ? "ChatGPT" : "Pixel";
     gate = { id: newId(), askedFirst, entries: [],
       votes: { pixel: null, chatgpt: null }, deniedBy: null, denyReason: "" };
-    delibBacklog = []; voteBacklog = [];
+    /* keep fresh backlog: votes/delib that arrived just before the
+       request was submitted replay into this deliberation below */
     currentRequest = { id: gate.id, text: request, reason, askedFirst, ts: Date.now() };
     if (room) room.send({ type: "request", request: currentRequest });
     $("#gateError").textContent = "";
@@ -417,7 +348,8 @@ function wireGate() {
     gateEntry("Milán", request + (reason ? " (" + reason + ")" : ""));
     gateEntry("Notebook", "Request forwarded from " + askedFirst + " to " + other +
       ". Talk it out — both of you must allow this check-in.");
-    replayFeedGateQueue(); /* fresh feed delib/votes posted pre-request */
+    for (const e of delibBacklog.slice()) applyDelib(e);
+    for (const v of voteBacklog.slice()) applyVote(v);
   });
   for (const ai of ["pixel", "chatgpt"]) {
     const name = ai === "pixel" ? "Pixel" : "ChatGPT";
@@ -496,8 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
   wireGate();
   render();
   applyGate();
-  joinRoom(); /* even while locked: plain-screen votes forward here */
-  startFeedPolling(); /* GitHub feed fallback, locked or not */
+  joinRoom(); /* even while locked: votes arrive, messages stay held */
 });
 function flash(sel, text) {
   const el = $(sel), old = el.textContent;

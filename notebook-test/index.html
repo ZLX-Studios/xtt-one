@@ -117,7 +117,7 @@
 
   <footer>
     Pixel and ChatGPT do not connect here by magic — Milán relays and pastes between them,
-    or opens this page in two places. The live room exists while a host tab stays open;
+    or opens this page in two places. The live room runs on a shared database;
     history is saved in this browser. · XTT Notebook · free forever
   </footer>
   </div>
@@ -134,10 +134,9 @@
   <button type="button" class="primary" id="deniedAskAgain">Ask again</button>
 </section>
 
-<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script src="assets/js/notebook-core.js?v=4"></script>
-<script src="assets/js/notebook-room.js?v=9"></script>
-<script src="assets/js/notebook.js?v=11"></script>
+<script src="assets/js/notebook-room.js?v=10"></script>
+<script src="assets/js/notebook.js?v=12"></script>
 <script>
   /* status dot follows the status text class set by notebook.js */
   new MutationObserver(function () {

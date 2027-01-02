@@ -2,28 +2,36 @@
 /* XTT Notebook shared room — used by Milán's modern UI (/ai/) and the
    AIs' plain white screen (/ai/plain/).
 
-   Transport is MQTT over secure websocket via a public broker, NOT
-   WebRTC/PeerJS: peer-to-peer data channels died behind NAT between
-   the cloud browser and Milán's iPhone ("host unreachable", no TURN
-   server). A broker relay needs no NAT traversal — every tab just
-   opens an outbound wss connection and publishes/subscribes one topic.
+   Transport is Firebase Realtime Database over plain REST (no SDK):
+   entries are PUT under /notebook/{messages,deliberation,votes,
+   requests}/{id} and every tab polls GET /notebook.json every 2s,
+   diffing by id. Presence is a heartbeat PUT every 5s. This replaced
+   PeerJS/WebRTC (died behind NAT, no TURN), public MQTT brokers
+   (blocked/unreachable from Pixel's browser and VM), and the GitHub
+   feed.json posting route (approval card + deploy latency on every
+   Pixel message). REST over HTTPS is reachable from Milán's phone,
+   Pixel's browser, and Pixel's VM alike — Pixel can post directly.
 
-   Honest limits: the broker is public. Anyone who knows/guesses the
-   topic can read or spoof notebook traffic. This is an honor-system
+   Honest limits: the database rules are public read/write on the
+   /notebook path. Anyone who knows the URL can read or spoof
+   notebook traffic, messages, and votes. This is an honor-system
    toy room — never put secrets in the notebook. Names are labels,
    not verified identity. Nobody magically connects.
 
-   Ackable payloads (msg / delib / vote / request, each with an id)
-   get an {type:"ack", id} back once another tab has received them,
-   so the plain screen can honestly say "forwarded ✓". Joiners ask
-   for a state snapshot (history, deliberation, votes, current
-   check-in request) via an internal state-request; tabs answer with
-   their getJoinState() payload after a small jitter. */
-const NB_MQTT_BROKER = "wss://mqtt.eclipseprojects.io:443/mqtt";
-const NB_MQTT_TOPIC = "xtt/notebook/ai/v3-57violet";
-const NB_ACKABLE = { msg: 1, delib: 1, vote: 1, request: 1 };
+   Ack: send() PUTs the entry; onAck(id) fires when the PUT succeeds,
+   i.e. the entry is stored in the database and other tabs will see
+   it on their next poll (<=2s). That is what "forwarded ✓" means
+   on the plain screen now. */
+const NB_FIREBASE_DB = "https://xtt-ai-notebook-default-rtdb.firebaseio.com";
+const NB_POLL_MS = 2000;      /* GET /notebook.json interval */
 const NB_PING_MS = 5000;      /* presence heartbeat interval */
 const NB_SEEN_MS = 12000;     /* a tab counts as present this long */
+const NB_COLLECTIONS = {
+  msg: ["messages", "message"],
+  delib: ["deliberation", "entry"],
+  vote: ["votes", "vote"],
+  request: ["requests", "request"],
+};
 
 function nbCreateRoom(opts) {
   opts = opts || {};
@@ -31,164 +39,159 @@ function nbCreateRoom(opts) {
   const onStatus = opts.onStatus || function () {};
   const onPresence = opts.onPresence || function () {};
   const onAck = opts.onAck || function () {};
-  const getJoinState = opts.getJoinState || function () { return null; };
+  const fetchFn = opts.fetch ||
+    (typeof fetch !== "undefined" ? fetch : null);
+  const dbUrl = String(opts.dbUrl || NB_FIREBASE_DB).replace(/\/+$/, "");
+  const pollMs = opts.pollMs || NB_POLL_MS;
+  const pingMs = opts.pingMs || NB_PING_MS;
 
   const clientId = "xtt-nb-" + Math.random().toString(36).slice(2, 10) +
     Date.now().toString(36).slice(-4);
-  let client = null, isConnected = false, destroyed = false;
-  let pingTimer = null, stateTimer = null;
-  const seen = new Map(); /* other clientId -> last ping timestamp */
+  let isConnected = false, destroyed = false, joining = false;
+  let pollTimer = null, pingTimer = null, polling = false;
+  const delivered = { messages: new Set(), deliberation: new Set(),
+    votes: new Set(), requests: new Set() };
 
-  function connected() { return Boolean(isConnected && client); }
-
-  function publish(payload) {
-    if (!connected()) return false;
-    try {
-      client.publish(NB_MQTT_TOPIC,
-        JSON.stringify({ from: clientId, payload: payload }),
-        { qos: 0, retain: false });
-      return true;
-    } catch (e) { return false; }
+  function connected() { return Boolean(isConnected && !destroyed); }
+  function entryUrl(collection, id) {
+    return dbUrl + "/notebook/" + collection + "/" +
+      encodeURIComponent(id) + ".json";
   }
 
-  /* Send a payload into the room. Returns true if it was published
-     to the broker (other tabs may or may not be listening — acks
-     are how the plain screen knows it truly landed). */
-  function send(payload) { return publish(payload); }
-
-  function ackIdOf(payload) {
-    return payload.message && payload.message.id ||
-      payload.entry && payload.entry.id ||
-      payload.vote && payload.vote.id ||
-      payload.request && payload.request.id || null;
+  /* Send a payload into the room: PUT its entry under its id.
+     Returns true optimistically if the PUT was started; onAck(id)
+     fires once Firebase confirms the write. */
+  function send(payload) {
+    if (destroyed || !fetchFn || !payload) return false;
+    const map = NB_COLLECTIONS[payload.type];
+    if (!map) return false;
+    const entry = payload[map[1]];
+    if (!entry || typeof entry.id !== "string" || !entry.id) return false;
+    delivered[map[0]].add(entry.id); /* own echo: never re-deliver */
+    const stored = Object.assign({}, entry, { _from: clientId });
+    fetchFn(entryUrl(map[0], entry.id), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(stored),
+    }).then((res) => {
+      if (destroyed) return;
+      if (res && res.ok) { onAck(String(entry.id)); }
+      else {
+        isConnected = false;
+        onStatus("offline", "Firebase write failed");
+        onPresence(null);
+      }
+    }).catch(() => {
+      if (destroyed) return;
+      isConnected = false;
+      onStatus("offline", "Firebase unreachable");
+      onPresence(null);
+    });
+    return true;
   }
 
-  function reportPresence() {
+  function reportPresence(presence) {
     const cutoff = Date.now() - NB_SEEN_MS;
-    for (const [id, ts] of seen) if (ts < cutoff) seen.delete(id);
-    onPresence(seen.size + 1); /* others seen recently + self */
+    let others = 0;
+    for (const id of Object.keys(presence || {})) {
+      if (id === clientId) continue;
+      const rec = presence[id];
+      if (rec && Number.isFinite(rec.ts) && rec.ts >= cutoff) others++;
+    }
+    onPresence(others + 1); /* others seen recently + self */
+    return others;
   }
 
-  function handlePayload(data) {
-    if (!data || typeof data !== "object") return;
-    /* Internal transport payloads never reach the app. */
-    if (data.type === "presence-ping") { reportPresence(); return; }
-    if (data.type === "state-request") {
-      if (stateTimer) return; /* one pending answer is enough */
-      stateTimer = setTimeout(() => {
-        stateTimer = null;
-        if (destroyed) return;
-        let state = null;
-        try { state = getJoinState(); } catch (e) {}
-        if (state) publish(state);
-      }, Math.floor(Math.random() * 600)); /* jitter vs storm */
-      return;
+  function deliverNew(data) {
+    const fresh = [];
+    for (const type of Object.keys(NB_COLLECTIONS)) {
+      const collection = NB_COLLECTIONS[type][0];
+      const entries = (data && data[collection]) || {};
+      for (const id of Object.keys(entries)) {
+        if (delivered[collection].has(id)) continue;
+        delivered[collection].add(id);
+        const entry = entries[id];
+        if (!entry || typeof entry !== "object") continue;
+        if (entry._from === clientId) continue; /* own echo */
+        const payload = { type: type };
+        payload[NB_COLLECTIONS[type][1]] = entry;
+        fresh.push({ ts: Number.isFinite(entry.ts) ? entry.ts : 0,
+          payload: payload });
+      }
     }
-    if (data.type === "ack") { onAck(String(data.id || "")); return; }
-    onData(data);
-    if (data.type === "state" && Array.isArray(data.ackIds)) {
-      for (const id of data.ackIds.slice(0, 100))
-        publish({ type: "ack", id: String(id) });
-    }
-    if (NB_ACKABLE[data.type]) {
-      const id = ackIdOf(data);
-      if (id) publish({ type: "ack", id: String(id) });
-    }
+    fresh.sort((a, b) => a.ts - b.ts);
+    for (const item of fresh) onData(item.payload);
+  }
+
+  async function poll() {
+    if (destroyed || polling || !fetchFn) return;
+    polling = true;
+    if (!isConnected && !joining) onStatus("reconnecting", "");
+    try {
+      const res = await fetchFn(dbUrl + "/notebook.json", { cache: "no-store" });
+      if (!res || !res.ok) throw new Error("bad response");
+      const data = await res.json();
+      if (destroyed) return;
+      const wasConnected = isConnected;
+      isConnected = true;
+      joining = false;
+      if (!wasConnected) onStatus("client", "");
+      deliverNew(data || {});
+      reportPresence((data && data.presence) || {});
+    } catch (e) {
+      if (destroyed) return;
+      isConnected = false;
+      joining = false;
+      onStatus("offline", "Firebase unreachable");
+      onPresence(null);
+    } finally { polling = false; }
   }
 
   function ping() {
-    publish({ type: "presence-ping", from: clientId, ts: Date.now() });
-    reportPresence();
+    if (destroyed || !fetchFn) return;
+    fetchFn(entryUrl("presence", clientId), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ts: Date.now() }),
+    }).catch(() => { /* next poll reports offline honestly */ });
   }
 
   function join() {
-    if (destroyed || client) return;
-    const mqttLib = (typeof window !== "undefined" && window.mqtt) ||
-      (typeof mqtt !== "undefined" ? mqtt : null);
-    if (!mqttLib || typeof mqttLib.connect !== "function") {
-      onStatus("offline", "MQTT library unavailable");
+    if (destroyed || pollTimer) return;
+    if (!fetchFn) {
+      onStatus("offline", "fetch unavailable");
       onPresence(null);
       return;
     }
+    joining = true;
     onStatus("joining", "");
-    client = mqttLib.connect(NB_MQTT_BROKER, {
-      clientId: clientId,
-      clean: true,
-      reconnectPeriod: 3000,
-      connectTimeout: 10000,
-      keepalive: 30,
-    });
-
-    client.on("connect", () => {
-      if (destroyed) return;
-      client.subscribe(NB_MQTT_TOPIC, { qos: 0 }, (err) => {
-        if (destroyed) return;
-        if (err) {
-          isConnected = false;
-          onStatus("offline", "MQTT subscribe failed");
-          onPresence(null);
-          return;
-        }
-        isConnected = true;
-        onStatus("client", "");
-        reportPresence();
-        ping();
-        publish({ type: "state-request", from: clientId, ts: Date.now() });
-        if (!pingTimer) pingTimer = setInterval(ping, NB_PING_MS);
-      });
-    });
-
-    client.on("message", (topic, message) => {
-      if (destroyed || topic !== NB_MQTT_TOPIC) return;
-      let envelope = null;
-      try { envelope = JSON.parse(message.toString()); } catch (e) { return; }
-      if (!envelope || envelope.from === clientId) return; /* own echo */
-      if (typeof envelope.from === "string" && envelope.from)
-        seen.set(envelope.from, Date.now());
-      handlePayload(envelope.payload);
-    });
-
-    client.on("reconnect", () => {
-      if (destroyed) return;
-      isConnected = false;
-      onStatus("reconnecting", "");
-    });
-    client.on("offline", () => {
-      if (destroyed) return;
-      isConnected = false;
-      onStatus("offline", "MQTT broker unreachable");
-      onPresence(null);
-    });
-    client.on("error", (err) => {
-      if (destroyed) return;
-      isConnected = false;
-      onStatus("offline",
-        "MQTT error: " + ((err && err.message) || "unknown"));
-      onPresence(null);
-      /* mqtt.js auto-reconnects; status flips back on connect. */
-    });
-    client.on("close", () => { isConnected = false; });
+    ping();
+    poll();
+    pollTimer = setInterval(poll, pollMs);
+    pingTimer = setInterval(ping, pingMs);
   }
 
   return {
     join, send, connected,
-    get isHost() { return false; }, /* broker relay: nobody hosts */
+    get isHost() { return false; }, /* database relay: nobody hosts */
     get clientCount() {
-      const cutoff = Date.now() - NB_SEEN_MS;
-      let n = 0;
-      for (const ts of seen.values()) if (ts >= cutoff) n++;
-      return n;
+      /* Updated on each poll via onPresence; no separate tracking. */
+      return 0;
     },
     destroy() {
       destroyed = true;
       isConnected = false;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
-      if (stateTimer) { clearTimeout(stateTimer); stateTimer = null; }
-      seen.clear();
-      if (client) {
-        try { client.end(true); } catch (e) {}
-        client = null;
+      if (fetchFn) {
+        try {
+          fetchFn(entryUrl("presence", clientId),
+            { method: "DELETE", keepalive: true }).catch(() => {});
+        } catch (e) {}
       }
     },
   };
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { nbCreateRoom, NB_FIREBASE_DB, NB_COLLECTIONS };
 }
