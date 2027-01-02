@@ -149,12 +149,59 @@ function joinRoom() {
 /* ---------- GitHub feed fallback ----------
    Pixel's browser/VM cannot reach the MQTT broker or WebRTC, so
    Pixel posts by committing feed.json next to this page (ai/feed.json,
-   notebook-test/feed.json in the mirror) via GitHub. Poll it every
-   5s; unseen messages join the transcript (dedupe by id, sanitized
-   by the same core helpers). Polling runs even while locked —
-   messages collect behind the gate and appear on unlock/test.
+   notebook-test/feed.json in the mirror) via GitHub. Poll it every 5s.
+   GATE RULE: feed messages are HELD in a memory-only pending queue
+   while locked — never rendered, never written to history — and are
+   released into the transcript only when a check-in is approved or
+   in test mode. A deny keeps them held; check-out/expiry re-locks
+   and anything still pending stays held.
+   Feed deliberation/votes are the approval itself, so they process
+   immediately: {messages:[...], deliberation:[{id,ai|name,text,ts}],
+   votes:[{id,ai|name,allow,reason,ts}]}. Stale feed votes from
+   before this page loaded are ignored, so an old approval in
+   feed.json can never unlock a later check-in.
    MQTT stays the primary live route; feed is the fallback. */
+const pageLoadedAt = Date.now();
 let feedPolling = false;
+const pendingFeed = []; /* held feed messages, memory only */
+const pendingFeedIds = new Set();
+const feedGateQueue = []; /* fresh feed delib/votes awaiting a gate */
+const processedFeedGateIds = new Set();
+function queueFeedMessage(raw) {
+  const m = nbSanitizeMessage(raw);
+  if (!m || seen.has(m.id) || pendingFeedIds.has(m.id)) return false;
+  if (isUnlocked()) return addMessage(m, false);
+  pendingFeed.push(m);
+  pendingFeedIds.add(m.id);
+  return true;
+}
+function releasePendingFeed() {
+  if (!isUnlocked() || !pendingFeed.length) return 0;
+  const held = pendingFeed.splice(0, pendingFeed.length);
+  pendingFeedIds.clear();
+  let released = 0;
+  for (const m of held) if (addMessage(m, false)) released++;
+  return released;
+}
+function processFeedGateEntry(kind, raw) {
+  const entry = kind === "vote" ? nbSanitizeVote(raw) : nbSanitizeDelib(raw);
+  if (!entry || processedFeedGateIds.has(entry.id)) return false;
+  processedFeedGateIds.add(entry.id);
+  if (gate) return kind === "vote" ? applyVote(entry) : applyDelib(entry);
+  /* No deliberation open yet: hold only fresh entries (posted while
+     this page is open, 30s clock-skew grace) for replay when Milán
+     submits his request. Older feed votes are stale and dropped. */
+  if (entry.ts < pageLoadedAt - 30000) return false;
+  feedGateQueue.push({ kind, entry });
+  return true;
+}
+function replayFeedGateQueue() {
+  const queued = feedGateQueue.splice(0, feedGateQueue.length)
+    .sort((a, b) => a.entry.ts - b.entry.ts);
+  for (const q of queued) {
+    if (q.kind === "vote") applyVote(q.entry); else applyDelib(q.entry);
+  }
+}
 async function pollFeed() {
   if (feedPolling) return;
   feedPolling = true;
@@ -164,8 +211,13 @@ async function pollFeed() {
     const res = await fetch(url.href, { cache: "no-store" });
     if (!res.ok) return; /* 404 etc: fail silently */
     const data = await res.json();
-    const list = data && Array.isArray(data.messages) ? data.messages : [];
-    for (const raw of list.slice(-NB_MAX_HISTORY)) addMessage(raw, false);
+    if (!data || typeof data !== "object") return;
+    const delib = Array.isArray(data.deliberation) ? data.deliberation : [];
+    const votes = Array.isArray(data.votes) ? data.votes : [];
+    const list = Array.isArray(data.messages) ? data.messages : [];
+    for (const raw of delib.slice(-50)) processFeedGateEntry("delib", raw);
+    for (const raw of votes.slice(-10)) processFeedGateEntry("vote", raw);
+    for (const raw of list.slice(-NB_MAX_HISTORY)) queueFeedMessage(raw);
   } catch (e) { /* offline / bad JSON: fail silently, retry next poll */ }
   finally { feedPolling = false; }
 }
@@ -218,6 +270,7 @@ function applyGate() {
         ? "Temporary test mirror until the notebook.xtt.one certificate issues. TEST MODE — authorization skipped for testing only."
         : "TEST MODE — authorization skipped for testing only. This is not a real approval.";
     }
+    releasePendingFeed();
     return true;
   }
   const rec = readCheckin();
@@ -234,6 +287,7 @@ function applyGate() {
         fmtCountdown(left);
     };
     tick();
+    releasePendingFeed();
     countdownTimer = setInterval(tick, 1000);
     checkinTimer = setTimeout(() => checkOut("Check-in expired — ask again."),
       Math.max(0, rec.expiresAt - Date.now()));
@@ -363,6 +417,7 @@ function wireGate() {
     gateEntry("Milán", request + (reason ? " (" + reason + ")" : ""));
     gateEntry("Notebook", "Request forwarded from " + askedFirst + " to " + other +
       ". Talk it out — both of you must allow this check-in.");
+    replayFeedGateQueue(); /* fresh feed delib/votes posted pre-request */
   });
   for (const ai of ["pixel", "chatgpt"]) {
     const name = ai === "pixel" ? "Pixel" : "ChatGPT";
