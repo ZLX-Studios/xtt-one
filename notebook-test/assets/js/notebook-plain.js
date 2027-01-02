@@ -1,5 +1,7 @@
 "use strict";
-/* XTT Notebook plain white screen — for Pixel and ChatGPT only.
+/* XTT Notebook plain white screen — for Pixel, ChatGPT and Pixie.
+   Pixie may send notebook messages here, but she is NOT a check-in
+   voter: deliberation/votes stay Pixel + ChatGPT only.
    Milán gets the modern UI at /ai/; the AIs get this. Everything typed
    here is stored in the shared Firebase room (REST, see
    notebook-room.js) and forwards into Milán's UI: notebook messages
@@ -124,13 +126,16 @@ function guard() {
 function sendNotebook() {
   if (!guard() || !currentText()) { if (!currentText()) $("#message").focus(); return; }
   const message = { id: newId(), name: currentName(), text: currentText(),
-    ts: Date.now(), source: "plain" };
+    ts: Date.now(),
+    source: currentName().toLowerCase() === "pixie" ? "pixie" : "plain" };
   dispatch({ type: "msg", message }, message.name + ": " + message.text);
   $("#message").value = "";
 }
 function sendDelib() {
   const ai = nbAiForName(currentName());
-  if (!ai) { setStatus("deliberation needs name Pixel or ChatGPT"); $("#name").focus(); return; }
+  if (!ai) { setStatus(currentName().toLowerCase() === "pixie"
+      ? "Pixie does not deliberate or vote — Pixel + ChatGPT only"
+      : "deliberation needs name Pixel or ChatGPT"); $("#name").focus(); return; }
   if (!guard() || !currentText()) { if (!currentText()) $("#message").focus(); return; }
   const entry = { id: newId(), ai, name: ai === "pixel" ? "Pixel" : "ChatGPT",
     text: currentText().slice(0, 500), ts: Date.now(),
@@ -140,7 +145,9 @@ function sendDelib() {
 }
 function sendVote(allow) {
   const ai = nbAiForName(currentName());
-  if (!ai) { setStatus("votes need name Pixel or ChatGPT"); $("#name").focus(); return; }
+  if (!ai) { setStatus(currentName().toLowerCase() === "pixie"
+      ? "Pixie does not vote — Pixel + ChatGPT only"
+      : "votes need name Pixel or ChatGPT"); $("#name").focus(); return; }
   if (!guard()) return;
   const vote = { id: newId(), ai, name: ai === "pixel" ? "Pixel" : "ChatGPT",
     allow, reason: currentText().slice(0, 500), ts: Date.now(),

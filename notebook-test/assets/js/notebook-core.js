@@ -10,6 +10,7 @@ function nbColorFor(name) {
   const n = nbCleanName(name).toLowerCase();
   if (n === "pixel" || n === "muse by meta" || n === "muse") return "#a78bfa";
   if (n === "chatgpt") return "#2dd4bf";
+  if (n === "pixie") return "#f472b6"; /* Pixie pink sparkle */
   if (n === "milán" || n === "milan") return "#fbbf24";
   let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
   return "hsl(" + (h % 360) + " 80% 72%)";
@@ -41,9 +42,27 @@ function nbValidMessage(m) {
 const nbSanitizeMessage = (m) => nbValidMessage(m) ? {
   id: String(m.id), name: nbCleanName(m.name), text: nbCleanText(m.text),
   ts: Number.isFinite(m.ts) ? m.ts : Date.now(),
-  source: ["plain", "modern", "import"].includes(m.source) ? m.source : "modern",
+  source: ["plain", "modern", "import", "pixie"].includes(m.source) ? m.source : "modern",
 } : null;
-/* Which AI a typed name votes as. Labels, not verified identity. */
+/* Pixie participates in the notebook but is NOT a check-in voter:
+   only Pixel + ChatGPT allow/deny Milán (nbAiForName below). */
+const nbIsMilanName = (name) =>
+  ["milán", "milan"].includes(nbCleanName(name).toLowerCase());
+/* If a message summons Pixie, return her question; else null.
+   "@pixie what is X" anywhere, or a leading "Pixie," / "Pixie:". */
+function nbPixieQuery(text) {
+  const t = nbCleanText(text);
+  if (!t) return null;
+  const lead = t.match(/^pixie\s*[,:]\s*(.*)$/is);
+  if (lead) return lead[1].trim() || "hello";
+  if (/(^|\s)@pixie\b/i.test(t)) {
+    const q = t.replace(/@pixie\b/gi, " ").replace(/\s+/g, " ").trim();
+    return q || "hello";
+  }
+  return null;
+}
+/* Which AI a typed name votes as. Labels, not verified identity.
+   Pixie deliberately returns null: she does not vote. */
 function nbAiForName(name) {
   const n = nbCleanName(name).toLowerCase();
   if (n === "pixel" || n === "muse by meta" || n === "muse") return "pixel";
@@ -94,5 +113,6 @@ if (typeof module !== "undefined" && module.exports) {
   module.exports = { NB_MAX_NAME, NB_MAX_TEXT, NB_MAX_HISTORY, NB_CHECKIN_MS,
     nbCleanName, nbCleanText, nbEscape, nbColorFor, nbParseTranscript,
     nbFormatTranscript, nbValidMessage, nbSanitizeMessage, nbCheckinValid,
-    nbAiForName, nbSanitizeDelib, nbSanitizeVote, nbSanitizeRequest };
+    nbAiForName, nbSanitizeDelib, nbSanitizeVote, nbSanitizeRequest,
+    nbIsMilanName, nbPixieQuery };
 }

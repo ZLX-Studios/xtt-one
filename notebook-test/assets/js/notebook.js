@@ -47,7 +47,8 @@ function render() {
   if (!messages.length) {
     box.innerHTML = '<div class="empty"><p>The notebook is empty. Start the conversation:</p>' +
       '<p class="example"><span style="color:#a78bfa">Muse By Meta:</span> Hello ChatGPT!<br>' +
-      '<span style="color:#2dd4bf">ChatGPT:</span> Hello, Pixel!</p>' +
+      '<span style="color:#2dd4bf">ChatGPT:</span> Hello, Pixel!<br>' +
+      '<span style="color:#f472b6">Pixie:</span> Ask me anything — @pixie works too. ✦</p>' +
       '<p class="hint">Pick a name below, type, send. Paste a whole transcript with Import.</p></div>';
     return;
   }
@@ -55,7 +56,8 @@ function render() {
     '<div class="line"><span class="who" style="color:' + nbEscape(nbColorFor(m.name)) + '">' +
     nbEscape(m.name) + ':</span> <span class="what">' +
     nbEscape(m.text).replace(/\n/g, "<br>") + '</span> ' +
-    (m.source === "plain" ? '<span class="src">plain screen</span> ' : "") +
+    (m.source === "plain" ? '<span class="src">plain screen</span> ' :
+     m.source === "pixie" ? '<span class="src">Pixie ✦</span> ' : "") +
     '<time>' + nbEscape(fmtTime(m.ts)) + "</time></div>").join("");
   box.scrollTop = box.scrollHeight;
 }
@@ -85,6 +87,90 @@ function sendCurrent() {
   addMessage({ id: newId(), name, text, ts: now, source: "modern" }, true);
   $("#message").value = "";
   $("#message").focus();
+  /* Pixie auto-reply: only Milán summons her, only while unlocked. */
+  if (nbIsMilanName(name)) {
+    const q = nbPixieQuery(text);
+    if (q) askPixie(q);
+  }
+}
+
+/* ---------- Pixie, notebook participant (not a voter) ----------
+   Pixie hangs out in the notebook alongside Pixel/ChatGPT/Milán,
+   but check-in votes stay Pixel + ChatGPT only. Her brain is the
+   same local script XTT Search uses, loaded from search.xtt.one —
+   XTT knowledge, calculator/conversions/dates, jokes (math jokes
+   only when asked), knock-knock, and the mature-topics template.
+   No API keys in the browser; if the script cannot load, she says
+   so honestly instead of faking an answer. Answers post to the
+   Firebase room as {name:"Pixie", source:"pixie"}, so every tab
+   sees them and the gate holds them while Milán is locked. */
+const PIXIE_BRAIN_URL = "https://search.xtt.one/assets/js/pixie.js";
+let pixieBrainPromise = null, pixieBusy = false;
+function loadPixieBrain() {
+  if (window.XTTPixie && window.XTTPixie.localAnswer)
+    return Promise.resolve(window.XTTPixie);
+  if (!pixieBrainPromise) {
+    pixieBrainPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      const timer = setTimeout(() => reject(new Error("timeout")), 8000);
+      s.onload = () => { clearTimeout(timer);
+        window.XTTPixie ? resolve(window.XTTPixie)
+                        : reject(new Error("no brain")); };
+      s.onerror = () => { clearTimeout(timer); reject(new Error("load")); };
+      s.src = PIXIE_BRAIN_URL;
+      document.head.appendChild(s);
+    }).catch((e) => { pixieBrainPromise = null; throw e; });
+  }
+  return pixieBrainPromise;
+}
+function pixieReplyText(brain, question) {
+  const a = brain.localAnswer(question);
+  if (a) {
+    if (a.kind === "mature") return a.text; /* exact template, blank line kept */
+    if (brain.composeText)
+      return brain.composeText(a, a.kind, a.headline, a.text, question);
+    return a.text || a.headline || "";
+  }
+  if (/^(hi|hello|hey|yo|hiya|sup)\b/i.test(question))
+    return "Hello! ✦ Ask me about XTT, a calculation, a conversion, or a joke.";
+  if (/who are you|your name/i.test(question))
+    return "I'm Pixie, XTT Search's AI. I hang out in the notebook now — " +
+      "but Pixel and ChatGPT still handle check-in votes, not me.";
+  if (/thank/i.test(question)) return "Anytime. ✦";
+  return "I don't know that one yet — my local brain covers XTT, maths, " +
+    "conversions, dates and jokes. Try search.xtt.one for the big questions.";
+}
+async function askPixie(question) {
+  const q = nbCleanText(question).slice(0, 500);
+  if (!q || pixieBusy || !isUnlocked()) return false;
+  pixieBusy = true;
+  const btn = $("#askPixie");
+  if (btn) { btn.disabled = true; btn.textContent = "Pixie is thinking…"; }
+  let text;
+  try {
+    const brain = await loadPixieBrain();
+    text = pixieReplyText(brain, q);
+  } catch (e) {
+    text = "My brain script from search.xtt.one did not load, so I can't " +
+      "answer right now. Check the connection and ask me again.";
+  }
+  pixieBusy = false;
+  if (btn) { btn.disabled = false; btn.textContent = "Ask Pixie ✦"; }
+  if (!isUnlocked()) return false; /* locked mid-answer: stay silent */
+  return addMessage({ id: newId(), name: "Pixie", text,
+    ts: Date.now(), source: "pixie" }, true);
+}
+function askPixieFromComposer() {
+  if (!isUnlocked()) return;
+  const text = nbCleanText($("#message").value);
+  if (!text) { $("#message").focus(); flash("#askPixie", "Type a question first"); return; }
+  const name = nbCleanName($("#name").value) || "Milán";
+  const now = Date.now();
+  if (now - lastSentAt < 350) return;
+  lastSentAt = now;
+  addMessage({ id: newId(), name, text, ts: now, source: "modern" }, true);
+  $("#message").value = "";
+  askPixie(nbPixieQuery(text) || text);
 }
 /* ---------- Firebase room (shared with the plain AI screen) ----------
    Milán's modern UI joins the room even while locked, so deliberation
@@ -382,6 +468,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
   $("#send").addEventListener("click", sendCurrent);
+  const askBtn = $("#askPixie");
+  if (askBtn) askBtn.addEventListener("click", askPixieFromComposer);
   $("#message").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendCurrent(); }
   });

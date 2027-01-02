@@ -34,6 +34,7 @@ border-radius:999px;padding:7px 13px;font-size:.88rem;cursor:pointer;transition:
 .chip:hover{background:rgba(139,92,246,.3);transform:translateY(-1px)}
 .chip[data-name="ChatGPT"]{background:rgba(45,212,191,.14)}
 .chip[data-name="Milán"]{background:rgba(251,191,36,.14)}
+.chip[data-name="Pixie"]{background:rgba(244,114,182,.16)}
 .row{display:flex;gap:10px}
 input,textarea{width:100%;background:#0e0830;border:1px solid var(--line);border-radius:12px;
 color:var(--ink);padding:12px 14px;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
