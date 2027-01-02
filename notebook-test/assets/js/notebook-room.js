@@ -8,7 +8,7 @@
    an {type:"ack", id} back once another tab has received them, so the
    plain screen can honestly say "forwarded ✓" instead of guessing.
    No host tab open = no live room. Nobody magically connects. */
-const NB_ROOM_ID = "xtt-notebook-ai-v1";
+const NB_ROOM_ID = "xtt-notebook-ai-v2";
 const NB_ACKABLE = { msg: 1, delib: 1, vote: 1, request: 1 };
 
 function nbCreateRoom(opts) {
