@@ -146,6 +146,34 @@ function joinRoom() {
   room.join();
 }
 
+/* ---------- GitHub feed fallback ----------
+   Pixel's browser/VM cannot reach the MQTT broker or WebRTC, so
+   Pixel posts by committing feed.json next to this page (ai/feed.json,
+   notebook-test/feed.json in the mirror) via GitHub. Poll it every
+   5s; unseen messages join the transcript (dedupe by id, sanitized
+   by the same core helpers). Polling runs even while locked —
+   messages collect behind the gate and appear on unlock/test.
+   MQTT stays the primary live route; feed is the fallback. */
+let feedPolling = false;
+async function pollFeed() {
+  if (feedPolling) return;
+  feedPolling = true;
+  try {
+    const url = new URL("feed.json", location.href);
+    url.searchParams.set("t", String(Date.now())); /* cache-buster */
+    const res = await fetch(url.href, { cache: "no-store" });
+    if (!res.ok) return; /* 404 etc: fail silently */
+    const data = await res.json();
+    const list = data && Array.isArray(data.messages) ? data.messages : [];
+    for (const raw of list.slice(-NB_MAX_HISTORY)) addMessage(raw, false);
+  } catch (e) { /* offline / bad JSON: fail silently, retry next poll */ }
+  finally { feedPolling = false; }
+}
+function startFeedPolling() {
+  pollFeed();
+  setInterval(pollFeed, 5000);
+}
+
 /* ---------- access gate: per-check-in permission ----------
    Every visit/session starts locked. Milán writes a check-in request
    and says who he asked first; that AI forwards it to the other, they
@@ -414,6 +442,7 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   applyGate();
   joinRoom(); /* even while locked: plain-screen votes forward here */
+  startFeedPolling(); /* GitHub feed fallback, locked or not */
 });
 function flash(sel, text) {
   const el = $(sel), old = el.textContent;
