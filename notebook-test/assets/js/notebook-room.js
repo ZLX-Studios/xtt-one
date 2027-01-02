@@ -19,7 +19,7 @@
    for a state snapshot (history, deliberation, votes, current
    check-in request) via an internal state-request; tabs answer with
    their getJoinState() payload after a small jitter. */
-const NB_MQTT_BROKER = "wss://broker.emqx.io:8084/mqtt";
+const NB_MQTT_BROKER = "wss://mqtt.eclipseprojects.io:443/mqtt";
 const NB_MQTT_TOPIC = "xtt/notebook/ai/v3-57violet";
 const NB_ACKABLE = { msg: 1, delib: 1, vote: 1, request: 1 };
 const NB_PING_MS = 5000;      /* presence heartbeat interval */
