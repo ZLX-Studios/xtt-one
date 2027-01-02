@@ -1,15 +1,29 @@
 "use strict";
-/* XTT Notebook shared PeerJS room — used by Milán's modern UI (/ai/)
-   and the AIs' plain white screen (/ai/plain/). First tab to arrive
-   claims the room host id and hosts; everyone else joins it. The host
-   fans payloads out and hands joiners a state snapshot (history,
-   deliberation, votes, current check-in request) via getJoinState().
-   Ackable payloads (msg / delib / vote / request, each with an id) get
-   an {type:"ack", id} back once another tab has received them, so the
-   plain screen can honestly say "forwarded ✓" instead of guessing.
-   No host tab open = no live room. Nobody magically connects. */
-const NB_ROOM_ID = "xtt-notebook-ai-v3";
+/* XTT Notebook shared room — used by Milán's modern UI (/ai/) and the
+   AIs' plain white screen (/ai/plain/).
+
+   Transport is MQTT over secure websocket via a public broker, NOT
+   WebRTC/PeerJS: peer-to-peer data channels died behind NAT between
+   the cloud browser and Milán's iPhone ("host unreachable", no TURN
+   server). A broker relay needs no NAT traversal — every tab just
+   opens an outbound wss connection and publishes/subscribes one topic.
+
+   Honest limits: the broker is public. Anyone who knows/guesses the
+   topic can read or spoof notebook traffic. This is an honor-system
+   toy room — never put secrets in the notebook. Names are labels,
+   not verified identity. Nobody magically connects.
+
+   Ackable payloads (msg / delib / vote / request, each with an id)
+   get an {type:"ack", id} back once another tab has received them,
+   so the plain screen can honestly say "forwarded ✓". Joiners ask
+   for a state snapshot (history, deliberation, votes, current
+   check-in request) via an internal state-request; tabs answer with
+   their getJoinState() payload after a small jitter. */
+const NB_MQTT_BROKER = "wss://broker.hivemq.com:8884/mqtt";
+const NB_MQTT_TOPIC = "xtt/notebook/ai/v3-57violet";
 const NB_ACKABLE = { msg: 1, delib: 1, vote: 1, request: 1 };
+const NB_PING_MS = 5000;      /* presence heartbeat interval */
+const NB_SEEN_MS = 12000;     /* a tab counts as present this long */
 
 function nbCreateRoom(opts) {
   opts = opts || {};
@@ -19,148 +33,162 @@ function nbCreateRoom(opts) {
   const onAck = opts.onAck || function () {};
   const getJoinState = opts.getJoinState || function () { return null; };
 
-  let peer = null, hostConn = null, isHost = false;
-  let clients = new Set(), reconnectTimer = null, destroyed = false;
+  const clientId = "xtt-nb-" + Math.random().toString(36).slice(2, 10) +
+    Date.now().toString(36).slice(-4);
+  let client = null, isConnected = false, destroyed = false;
+  let pingTimer = null, stateTimer = null;
+  const seen = new Map(); /* other clientId -> last ping timestamp */
 
-  function connected() {
-    return isHost ? Boolean(peer && !peer.destroyed)
-      : Boolean(hostConn && hostConn.open);
+  function connected() { return Boolean(isConnected && client); }
+
+  function publish(payload) {
+    if (!connected()) return false;
+    try {
+      client.publish(NB_MQTT_TOPIC,
+        JSON.stringify({ from: clientId, payload: payload }),
+        { qos: 0, retain: false });
+      return true;
+    } catch (e) { return false; }
   }
-  function sendRaw(conn, payload) {
-    try { conn.send(payload); return true; } catch (e) { return false; }
-  }
-  function fanOut(payload, exceptConn) {
-    let sent = 0;
-    for (const c of clients) if (c !== exceptConn && sendRaw(c, payload)) sent++;
-    return sent;
-  }
-  /* Send a payload into the room. Returns true if it left this tab
-     (host: fanned out, possibly to zero tabs yet; client: sent to host). */
-  function send(payload) {
-    if (isHost) { fanOut(payload, null); return true; }
-    if (hostConn && hostConn.open) return sendRaw(hostConn, payload);
-    return false;
-  }
-  function ackBack(conn, payload) {
-    if (!payload || !NB_ACKABLE[payload.type]) return;
-    const id = payload.message && payload.message.id ||
+
+  /* Send a payload into the room. Returns true if it was published
+     to the broker (other tabs may or may not be listening — acks
+     are how the plain screen knows it truly landed). */
+  function send(payload) { return publish(payload); }
+
+  function ackIdOf(payload) {
+    return payload.message && payload.message.id ||
       payload.entry && payload.entry.id ||
       payload.vote && payload.vote.id ||
-      payload.request && payload.request.id;
-    if (id) sendRaw(conn, { type: "ack", id: String(id) });
+      payload.request && payload.request.id || null;
   }
-  function handleData(data, fromConn) {
+
+  function reportPresence() {
+    const cutoff = Date.now() - NB_SEEN_MS;
+    for (const [id, ts] of seen) if (ts < cutoff) seen.delete(id);
+    onPresence(seen.size + 1); /* others seen recently + self */
+  }
+
+  function handlePayload(data) {
     if (!data || typeof data !== "object") return;
-    if (data.type === "ack") { onAck(String(data.id || "")); return; }
-    if (data.type === "presence") {
-      if (Number.isFinite(data.count))
-        onPresence(Math.max(1, Math.min(999, data.count)));
+    /* Internal transport payloads never reach the app. */
+    if (data.type === "presence-ping") { reportPresence(); return; }
+    if (data.type === "state-request") {
+      if (stateTimer) return; /* one pending answer is enough */
+      stateTimer = setTimeout(() => {
+        stateTimer = null;
+        if (destroyed) return;
+        let state = null;
+        try { state = getJoinState(); } catch (e) {}
+        if (state) publish(state);
+      }, Math.floor(Math.random() * 600)); /* jitter vs storm */
       return;
     }
+    if (data.type === "ack") { onAck(String(data.id || "")); return; }
     onData(data);
     if (data.type === "state" && Array.isArray(data.ackIds)) {
       for (const id of data.ackIds.slice(0, 100))
-        sendRaw(fromConn, { type: "ack", id: String(id) });
+        publish({ type: "ack", id: String(id) });
     }
-    ackBack(fromConn, data);
-    if (isHost && NB_ACKABLE[data.type]) fanOut(data, fromConn);
+    if (NB_ACKABLE[data.type]) {
+      const id = ackIdOf(data);
+      if (id) publish({ type: "ack", id: String(id) });
+    }
   }
-  function broadcastPresence() {
-    const n = clients.size + 1;
-    onPresence(n);
-    fanOut({ type: "presence", count: n }, null);
+
+  function ping() {
+    publish({ type: "presence-ping", from: clientId, ts: Date.now() });
+    reportPresence();
   }
-  function teardown() {
-    clients.clear(); hostConn = null; isHost = false;
-    if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-  }
-  function scheduleReconnect(ms) {
-    if (destroyed || reconnectTimer) return;
-    reconnectTimer = setTimeout(() => {
-      reconnectTimer = null;
-      if (!destroyed) join();
-    }, ms || 6000);
-  }
+
   function join() {
-    if (destroyed) return;
-    if (typeof Peer === "undefined") {
-      onStatus("offline", "PeerJS unavailable");
+    if (destroyed || client) return;
+    const mqttLib = (typeof window !== "undefined" && window.mqtt) ||
+      (typeof mqtt !== "undefined" ? mqtt : null);
+    if (!mqttLib || typeof mqttLib.connect !== "function") {
+      onStatus("offline", "MQTT library unavailable");
       onPresence(null);
       return;
     }
-    teardown();
     onStatus("joining", "");
-    const peerOpts = { host: "0.peerjs.com", port: 443, path: "/", secure: true };
-    peer = new Peer(NB_ROOM_ID, peerOpts);
-    let settled = false;
-    const hostTimeout = setTimeout(() => {
-      if (!settled) { settled = true; becomeClient(peerOpts); }
-    }, 15000);
-    peer.on("open", () => {
-      if (settled) return;
-      settled = true; clearTimeout(hostTimeout);
-      isHost = true;
-      onStatus("host", "");
-      broadcastPresence();
+    client = mqttLib.connect(NB_MQTT_BROKER, {
+      clientId: clientId,
+      clean: true,
+      reconnectPeriod: 3000,
+      connectTimeout: 10000,
+      keepalive: 30,
     });
-    peer.on("connection", (conn) => {
-      clients.add(conn);
-      conn.on("open", () => {
-        const state = getJoinState();
-        if (state) sendRaw(conn, state);
-        broadcastPresence();
-      });
-      conn.on("data", (d) => handleData(d, conn));
-      const drop = () => { clients.delete(conn); broadcastPresence(); };
-      conn.on("close", drop); conn.on("error", drop);
-    });
-    peer.on("error", (err) => {
-      if (err && err.type === "unavailable-id" && !settled) {
-        settled = true; clearTimeout(hostTimeout); becomeClient(peerOpts);
-      } else if (isHost) {
-        onStatus("reconnecting", "");
-        scheduleReconnect(6000);
-      }
-    });
-    peer.on("disconnected", () => { try { peer.reconnect(); } catch (e) {} });
-  }
-  function becomeClient(peerOpts) {
-    teardown();
-    peer = new Peer(undefined, peerOpts);
-    peer.on("open", () => {
-      hostConn = peer.connect(NB_ROOM_ID, { reliable: true });
-      const joinTimeout = setTimeout(() => {
-        if (!hostConn || !hostConn.open) {
-          onStatus("offline", "Room host unreachable");
-          scheduleReconnect(8000);
+
+    client.on("connect", () => {
+      if (destroyed) return;
+      client.subscribe(NB_MQTT_TOPIC, { qos: 0 }, (err) => {
+        if (destroyed) return;
+        if (err) {
+          isConnected = false;
+          onStatus("offline", "MQTT subscribe failed");
+          onPresence(null);
+          return;
         }
-      }, 8000);
-      hostConn.on("open", () => {
-        clearTimeout(joinTimeout);
+        isConnected = true;
         onStatus("client", "");
+        reportPresence();
+        ping();
+        publish({ type: "state-request", from: clientId, ts: Date.now() });
+        if (!pingTimer) pingTimer = setInterval(ping, NB_PING_MS);
       });
-      hostConn.on("data", (d) => handleData(d, hostConn));
-      const drop = () => {
-        onStatus("reconnecting", "");
-        onPresence(null);
-        scheduleReconnect(4000);
-      };
-      hostConn.on("close", drop); hostConn.on("error", drop);
     });
-    peer.on("error", (err) => {
-      onStatus("offline", "PeerJS error: " + ((err && err.type) || "unknown"));
+
+    client.on("message", (topic, message) => {
+      if (destroyed || topic !== NB_MQTT_TOPIC) return;
+      let envelope = null;
+      try { envelope = JSON.parse(message.toString()); } catch (e) { return; }
+      if (!envelope || envelope.from === clientId) return; /* own echo */
+      if (typeof envelope.from === "string" && envelope.from)
+        seen.set(envelope.from, Date.now());
+      handlePayload(envelope.payload);
+    });
+
+    client.on("reconnect", () => {
+      if (destroyed) return;
+      isConnected = false;
+      onStatus("reconnecting", "");
+    });
+    client.on("offline", () => {
+      if (destroyed) return;
+      isConnected = false;
+      onStatus("offline", "MQTT broker unreachable");
       onPresence(null);
-      scheduleReconnect(8000);
     });
+    client.on("error", (err) => {
+      if (destroyed) return;
+      isConnected = false;
+      onStatus("offline",
+        "MQTT error: " + ((err && err.message) || "unknown"));
+      onPresence(null);
+      /* mqtt.js auto-reconnects; status flips back on connect. */
+    });
+    client.on("close", () => { isConnected = false; });
   }
+
   return {
     join, send, connected,
-    get isHost() { return isHost; },
-    get clientCount() { return clients.size; },
+    get isHost() { return false; }, /* broker relay: nobody hosts */
+    get clientCount() {
+      const cutoff = Date.now() - NB_SEEN_MS;
+      let n = 0;
+      for (const ts of seen.values()) if (ts >= cutoff) n++;
+      return n;
+    },
     destroy() {
       destroyed = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      teardown();
+      isConnected = false;
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      if (stateTimer) { clearTimeout(stateTimer); stateTimer = null; }
+      seen.clear();
+      if (client) {
+        try { client.end(true); } catch (e) {}
+        client = null;
+      }
     },
   };
 }
