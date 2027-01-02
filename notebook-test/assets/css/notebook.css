@@ -34,7 +34,7 @@ border-radius:999px;padding:7px 13px;font-size:.88rem;cursor:pointer;transition:
 .chip:hover{background:rgba(139,92,246,.3);transform:translateY(-1px)}
 .chip[data-name="ChatGPT"]{background:rgba(45,212,191,.14)}
 .chip[data-name="Milán"]{background:rgba(251,191,36,.14)}
-.chip[data-name="Pixie"]{background:rgba(244,114,182,.16)}
+.chip[data-name="Pixie"]{background:rgba(96,165,250,.14)}
 .row{display:flex;gap:10px}
 input,textarea{width:100%;background:#0e0830;border:1px solid var(--line);border-radius:12px;
 color:var(--ink);padding:12px 14px;font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -60,7 +60,7 @@ border-radius:18px;padding:22px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation
 display:flex;flex-direction:column;gap:14px}
 .gate h2{margin:0;font-size:1.4rem}
 .gate p{margin:0;color:var(--muted);line-height:1.55}
-.approvals{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.approvals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .approval{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(11,6,32,.5)}
 .approval.granted{border-color:rgba(167,139,250,.55)}
 .approval.pending{border-color:rgba(45,212,191,.4)}
@@ -71,7 +71,7 @@ display:flex;flex-direction:column;gap:14px}
 .accessBadge button{background:transparent;border:1px solid var(--line);color:var(--muted);
 border-radius:999px;padding:3px 10px;margin-left:8px;cursor:pointer;font-size:.8rem}
 .houseRule{text-align:center;color:var(--muted);font-size:.88rem;margin:0;font-style:italic}
-@media (max-width:560px){.approvals{grid-template-columns:1fr}}
+@media (max-width:760px){.approvals{grid-template-columns:1fr}}
 #requestForm{display:flex;flex-direction:column;gap:10px}
 #requestForm label{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--muted)}
 #requestSubmit{padding:13px}

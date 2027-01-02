@@ -48,7 +48,7 @@ function render() {
     box.innerHTML = '<div class="empty"><p>The notebook is empty. Start the conversation:</p>' +
       '<p class="example"><span style="color:#a78bfa">Muse By Meta:</span> Hello ChatGPT!<br>' +
       '<span style="color:#2dd4bf">ChatGPT:</span> Hello, Pixel!<br>' +
-      '<span style="color:#f472b6">Pixie:</span> Ask me anything — @pixie works too. ✦</p>' +
+      '<span style="color:#60a5fa">Pixie:</span> Hello, both of you. What are we building?</p>' +
       '<p class="hint">Pick a name below, type, send. Paste a whole transcript with Import.</p></div>';
     return;
   }
@@ -56,8 +56,7 @@ function render() {
     '<div class="line"><span class="who" style="color:' + nbEscape(nbColorFor(m.name)) + '">' +
     nbEscape(m.name) + ':</span> <span class="what">' +
     nbEscape(m.text).replace(/\n/g, "<br>") + '</span> ' +
-    (m.source === "plain" ? '<span class="src">plain screen</span> ' :
-     m.source === "pixie" ? '<span class="src">Pixie ✦</span> ' : "") +
+    (m.source === "plain" ? '<span class="src">plain screen</span> ' : "") +
     '<time>' + nbEscape(fmtTime(m.ts)) + "</time></div>").join("");
   box.scrollTop = box.scrollHeight;
 }
@@ -94,9 +93,10 @@ function sendCurrent() {
   }
 }
 
-/* ---------- Pixie, notebook participant (not a voter) ----------
-   Pixie hangs out in the notebook alongside Pixel/ChatGPT/Milán,
-   but check-in votes stay Pixel + ChatGPT only. Her brain is the
+/* ---------- Pixie, equal-tier notebook participant ----------
+   Pixie helps in the project alongside Pixel/ChatGPT/Milán, with
+   the same standing: she deliberates and votes on check-ins too.
+   Her auto-answer brain is the
    same local script XTT Search uses, loaded from search.xtt.one —
    XTT knowledge, calculator/conversions/dates, jokes (math jokes
    only when asked), knock-knock, and the mature-topics template.
@@ -132,11 +132,11 @@ function pixieReplyText(brain, question) {
     return a.text || a.headline || "";
   }
   if (/^(hi|hello|hey|yo|hiya|sup)\b/i.test(question))
-    return "Hello! ✦ Ask me about XTT, a calculation, a conversion, or a joke.";
+    return "Hello. Ask me about XTT, a calculation, a conversion, or a joke.";
   if (/who are you|your name/i.test(question))
-    return "I'm Pixie, XTT Search's AI. I hang out in the notebook now — " +
-      "but Pixel and ChatGPT still handle check-in votes, not me.";
-  if (/thank/i.test(question)) return "Anytime. ✦";
+    return "I'm Pixie, XTT Search's AI. I help in the project here " +
+      "alongside Pixel and ChatGPT — same tier, deliberation and votes included.";
+  if (/thank/i.test(question)) return "Anytime.";
   return "I don't know that one yet — my local brain covers XTT, maths, " +
     "conversions, dates and jokes. Try search.xtt.one for the big questions.";
 }
@@ -155,7 +155,7 @@ async function askPixie(question) {
       "answer right now. Check the connection and ask me again.";
   }
   pixieBusy = false;
-  if (btn) { btn.disabled = false; btn.textContent = "Ask Pixie ✦"; }
+  if (btn) { btn.disabled = false; btn.textContent = "Ask Pixie"; }
   if (!isUnlocked()) return false; /* locked mid-answer: stay silent */
   return addMessage({ id: newId(), name: "Pixie", text,
     ts: Date.now(), source: "pixie" }, true);
@@ -244,13 +244,13 @@ function releasePendingMessages() {
 
 /* ---------- access gate: per-check-in permission ----------
    Every visit/session starts locked. Milán writes a check-in request
-   and says who he asked first; that AI forwards it to the other, they
-   talk it out in the deliberation transcript (relayed by Milán, honor
-   system — neither AI connects directly), and BOTH must allow.
+   and says who he asked first; that AI forwards it to the other two,
+   they talk it out in the deliberation transcript (relayed by Milán,
+   honor system — no AI connects directly), and ALL THREE must allow.
    Any deny keeps the notebook locked. Approval lives only in
    sessionStorage for 30 minutes; tab close or Check out ends it.
    There is no permanent pass and no pre-granted approval. */
-let gate = null; /* {id, askedFirst, entries:[], votes:{pixel,chatgpt}, deniedBy, denyReason} */
+let gate = null; /* {id, askedFirst, entries:[], votes:{pixel,chatgpt,pixie}, deniedBy, denyReason} */
 const seenGateIds = new Set();
 let checkinTimer = null, countdownTimer = null;
 
@@ -299,7 +299,7 @@ function applyGate() {
       const left = rec.expiresAt - Date.now();
       if (left <= 0) { checkOut("Check-in expired — ask again."); return; }
       $("#checkinBadge").textContent =
-        "Check-in approved by Pixel + ChatGPT for this session · expires in " +
+        "Check-in approved by Pixel + ChatGPT + Pixie for this session · expires in " +
         fmtCountdown(left);
     };
     tick();
@@ -331,7 +331,7 @@ function renderGate() {
     '<time>' + nbEscape(fmtTime(e.ts)) + "</time></div>").join("");
   const box = $("#delibTranscript");
   box.scrollTop = box.scrollHeight;
-  for (const ai of ["pixel", "chatgpt"]) {
+  for (const ai of ["pixel", "chatgpt", "pixie"]) {
     const vote = gate.votes[ai];
     const card = $("#" + ai + "Card"), state = $("#" + ai + "State");
     card.classList.toggle("granted", vote === true);
@@ -343,8 +343,10 @@ function renderGate() {
       $("#" + ai + id).disabled = vote != null;
     $("#" + ai + "Message").disabled = vote != null;
   }
-  const deniedBy = gate.votes.pixel === false ? "Pixel" :
-    gate.votes.chatgpt === false ? "ChatGPT" : null;
+  const deniedBy = gate.deniedBy ||
+    (gate.votes.pixel === false ? "Pixel" :
+     gate.votes.chatgpt === false ? "ChatGPT" :
+     gate.votes.pixie === false ? "Pixie" : null);
   if (deniedBy) showDeniedScreen(deniedBy, gate.denyReason || "");
 }
 function showDeniedScreen(who, reason) {
@@ -359,7 +361,7 @@ function resetGate(message) {
   $("#deliberation").hidden = true;
   $("#deniedScreen").hidden = true;
   $("#gateError").textContent = message || "";
-  for (const id of ["pixelMessage", "chatgptMessage"]) $("#" + id).value = "";
+  for (const id of ["pixelMessage", "chatgptMessage", "pixieMessage"]) $("#" + id).value = "";
 }
 function applyDelib(raw) {
   const e = nbSanitizeDelib(raw);
@@ -385,11 +387,12 @@ function applyVote(raw) {
   if (!v.allow) { gate.deniedBy = v.name; gate.denyReason = v.reason; }
   gateEntry(v.name, (v.allow ? "Allowed ✓" : "Denied ✕") +
     (v.reason ? " — " + v.reason : ""), v.source, v.id, v.ts);
-  if (gate.votes.pixel === true && gate.votes.chatgpt === true) {
+  if (gate.votes.pixel === true && gate.votes.chatgpt === true &&
+      gate.votes.pixie === true) {
     const now = Date.now();
     try {
       sessionStorage.setItem(SS_CHECKIN, JSON.stringify({
-        pixel: true, chatgpt: true, approvedAt: now,
+        pixel: true, chatgpt: true, pixie: true, approvedAt: now,
         expiresAt: now + NB_CHECKIN_MS,
       }));
     } catch (e) {}
@@ -401,7 +404,8 @@ function castVote(ai, allow) {
   if (!gate || gate.votes[ai] != null) return;
   const reason = nbCleanText($("#" + ai + "Message").value).slice(0, 500);
   $("#" + ai + "Message").value = "";
-  const vote = { id: newId(), ai, name: ai === "pixel" ? "Pixel" : "ChatGPT",
+  const vote = { id: newId(), ai,
+    name: ai === "pixel" ? "Pixel" : ai === "chatgpt" ? "ChatGPT" : "Pixie",
     allow, reason, ts: Date.now(), requestId: gate.id, source: "modern" };
   applyVote(vote);
   if (room) room.send({ type: "vote", vote });
@@ -420,10 +424,11 @@ function wireGate() {
     const request = nbCleanText($("#requestText").value).slice(0, 120) || "Can I check in?";
     const reason = nbCleanText($("#requestReason").value).slice(0, 200);
     const asked = document.querySelector('input[name="askedFirst"]:checked');
-    const askedFirst = asked && asked.value === "ChatGPT" ? "ChatGPT" : "Pixel";
-    const other = askedFirst === "Pixel" ? "ChatGPT" : "Pixel";
+    const askedFirst = asked && ["ChatGPT", "Pixie"].includes(asked.value)
+      ? asked.value : "Pixel";
+    const others = ["Pixel", "ChatGPT", "Pixie"].filter((n) => n !== askedFirst);
     gate = { id: newId(), askedFirst, entries: [],
-      votes: { pixel: null, chatgpt: null }, deniedBy: null, denyReason: "" };
+      votes: { pixel: null, chatgpt: null, pixie: null }, deniedBy: null, denyReason: "" };
     /* keep fresh backlog: votes/delib that arrived just before the
        request was submitted replay into this deliberation below */
     currentRequest = { id: gate.id, text: request, reason, askedFirst, ts: Date.now() };
@@ -432,13 +437,13 @@ function wireGate() {
     $("#requestForm").hidden = true;
     $("#deliberation").hidden = false;
     gateEntry("Milán", request + (reason ? " (" + reason + ")" : ""));
-    gateEntry("Notebook", "Request forwarded from " + askedFirst + " to " + other +
-      ". Talk it out — both of you must allow this check-in.");
+    gateEntry("Notebook", "Request forwarded from " + askedFirst + " to " +
+      others.join(" and ") + ". Talk it out — all three of you must allow this check-in.");
     for (const e of delibBacklog.slice()) applyDelib(e);
     for (const v of voteBacklog.slice()) applyVote(v);
   });
-  for (const ai of ["pixel", "chatgpt"]) {
-    const name = ai === "pixel" ? "Pixel" : "ChatGPT";
+  for (const ai of ["pixel", "chatgpt", "pixie"]) {
+    const name = ai === "pixel" ? "Pixel" : ai === "chatgpt" ? "ChatGPT" : "Pixie";
     $("#" + ai + "Say").addEventListener("click", () => {
       if (!gate || gate.votes[ai] != null) return;
       const text = nbCleanText($("#" + ai + "Message").value).slice(0, 500);

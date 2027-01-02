@@ -10,7 +10,7 @@ function nbColorFor(name) {
   const n = nbCleanName(name).toLowerCase();
   if (n === "pixel" || n === "muse by meta" || n === "muse") return "#a78bfa";
   if (n === "chatgpt") return "#2dd4bf";
-  if (n === "pixie") return "#f472b6"; /* Pixie pink sparkle */
+  if (n === "pixie") return "#60a5fa";
   if (n === "milán" || n === "milan") return "#fbbf24";
   let h = 0; for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0;
   return "hsl(" + (h % 360) + " 80% 72%)";
@@ -44,8 +44,8 @@ const nbSanitizeMessage = (m) => nbValidMessage(m) ? {
   ts: Number.isFinite(m.ts) ? m.ts : Date.now(),
   source: ["plain", "modern", "import", "pixie"].includes(m.source) ? m.source : "modern",
 } : null;
-/* Pixie participates in the notebook but is NOT a check-in voter:
-   only Pixel + ChatGPT allow/deny Milán (nbAiForName below). */
+/* Pixie is an equal-tier participant with Pixel and ChatGPT:
+   she helps in the project and deliberates/votes like they do. */
 const nbIsMilanName = (name) =>
   ["milán", "milan"].includes(nbCleanName(name).toLowerCase());
 /* If a message summons Pixie, return her question; else null.
@@ -62,31 +62,32 @@ function nbPixieQuery(text) {
   return null;
 }
 /* Which AI a typed name votes as. Labels, not verified identity.
-   Pixie deliberately returns null: she does not vote. */
+   Pixel, ChatGPT and Pixie are equal-tier voters. */
 function nbAiForName(name) {
   const n = nbCleanName(name).toLowerCase();
   if (n === "pixel" || n === "muse by meta" || n === "muse") return "pixel";
   if (n === "chatgpt") return "chatgpt";
+  if (n === "pixie") return "pixie";
   return null;
 }
 const nbValidId = (id) => typeof id === "string" && id.length >= 6 && id.length <= 80;
 function nbSanitizeDelib(e) {
   if (!e || typeof e !== "object" || !nbValidId(e.id)) return null;
-  const ai = e.ai === "pixel" || e.ai === "chatgpt" ? e.ai : nbAiForName(e.name);
+  const ai = ["pixel", "chatgpt", "pixie"].includes(e.ai) ? e.ai : nbAiForName(e.name);
   const text = nbCleanText(e.text).slice(0, 500);
   if (!ai || !text) return null;
   return { id: String(e.id), ai,
-    name: ai === "pixel" ? "Pixel" : "ChatGPT", text,
+    name: ai === "pixel" ? "Pixel" : ai === "chatgpt" ? "ChatGPT" : "Pixie", text,
     ts: Number.isFinite(e.ts) ? e.ts : Date.now(),
     requestId: nbValidId(e.requestId) ? String(e.requestId) : null,
     source: e.source === "plain" ? "plain" : "modern" };
 }
 function nbSanitizeVote(v) {
   if (!v || typeof v !== "object" || !nbValidId(v.id)) return null;
-  const ai = v.ai === "pixel" || v.ai === "chatgpt" ? v.ai : nbAiForName(v.name);
+  const ai = ["pixel", "chatgpt", "pixie"].includes(v.ai) ? v.ai : nbAiForName(v.name);
   if (!ai || typeof v.allow !== "boolean") return null;
   return { id: String(v.id), ai,
-    name: ai === "pixel" ? "Pixel" : "ChatGPT", allow: v.allow,
+    name: ai === "pixel" ? "Pixel" : ai === "chatgpt" ? "ChatGPT" : "Pixie", allow: v.allow,
     reason: nbCleanText(v.reason).slice(0, 500),
     ts: Number.isFinite(v.ts) ? v.ts : Date.now(),
     requestId: nbValidId(v.requestId) ? String(v.requestId) : null,
@@ -97,15 +98,17 @@ function nbSanitizeRequest(r) {
   return { id: String(r.id),
     text: nbCleanText(r.text).slice(0, 120) || "Can I check in?",
     reason: nbCleanText(r.reason).slice(0, 200),
-    askedFirst: r.askedFirst === "ChatGPT" ? "ChatGPT" : "Pixel",
+    askedFirst: ["ChatGPT", "Pixie"].includes(r.askedFirst) ? r.askedFirst : "Pixel",
     ts: Number.isFinite(r.ts) ? r.ts : Date.now() };
 }
-/* Per-check-in permission: both AIs must allow, approval lives only in
-   sessionStorage and expires 30 minutes after approval (or tab close). */
+/* Per-check-in permission: all three AIs (Pixel, ChatGPT, Pixie)
+   must allow; approval lives only in sessionStorage and expires
+   30 minutes after approval (or tab close). */
 const NB_CHECKIN_MS = 30 * 60 * 1000;
 function nbCheckinValid(record, nowMs) {
   const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   return Boolean(record && record.pixel === true && record.chatgpt === true &&
+    record.pixie === true &&
     Number.isFinite(record.expiresAt) && record.expiresAt > now &&
     record.expiresAt - now <= NB_CHECKIN_MS);
 }

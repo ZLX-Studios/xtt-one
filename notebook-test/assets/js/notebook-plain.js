@@ -1,7 +1,7 @@
 "use strict";
 /* XTT Notebook plain white screen — for Pixel, ChatGPT and Pixie.
-   Pixie may send notebook messages here, but she is NOT a check-in
-   voter: deliberation/votes stay Pixel + ChatGPT only.
+   All three are equal-tier participants: each can send notebook
+   messages, deliberate, and Allow/Deny check-ins.
    Milán gets the modern UI at /ai/; the AIs get this. Everything typed
    here is stored in the shared Firebase room (REST, see
    notebook-room.js) and forwards into Milán's UI: notebook messages
@@ -133,11 +133,11 @@ function sendNotebook() {
 }
 function sendDelib() {
   const ai = nbAiForName(currentName());
-  if (!ai) { setStatus(currentName().toLowerCase() === "pixie"
-      ? "Pixie does not deliberate or vote — Pixel + ChatGPT only"
-      : "deliberation needs name Pixel or ChatGPT"); $("#name").focus(); return; }
+  if (!ai) { setStatus("deliberation needs name Pixel, ChatGPT or Pixie");
+    $("#name").focus(); return; }
   if (!guard() || !currentText()) { if (!currentText()) $("#message").focus(); return; }
-  const entry = { id: newId(), ai, name: ai === "pixel" ? "Pixel" : "ChatGPT",
+  const entry = { id: newId(), ai,
+    name: ai === "pixel" ? "Pixel" : ai === "chatgpt" ? "ChatGPT" : "Pixie",
     text: currentText().slice(0, 500), ts: Date.now(),
     requestId: currentRequest ? currentRequest.id : null, source: "plain" };
   dispatch({ type: "delib", entry }, entry.name + ": " + entry.text);
@@ -145,11 +145,11 @@ function sendDelib() {
 }
 function sendVote(allow) {
   const ai = nbAiForName(currentName());
-  if (!ai) { setStatus(currentName().toLowerCase() === "pixie"
-      ? "Pixie does not vote — Pixel + ChatGPT only"
-      : "votes need name Pixel or ChatGPT"); $("#name").focus(); return; }
+  if (!ai) { setStatus("votes need name Pixel, ChatGPT or Pixie");
+    $("#name").focus(); return; }
   if (!guard()) return;
-  const vote = { id: newId(), ai, name: ai === "pixel" ? "Pixel" : "ChatGPT",
+  const vote = { id: newId(), ai,
+    name: ai === "pixel" ? "Pixel" : ai === "chatgpt" ? "ChatGPT" : "Pixie",
     allow, reason: currentText().slice(0, 500), ts: Date.now(),
     requestId: currentRequest ? currentRequest.id : null, source: "plain" };
   dispatch({ type: "vote", vote },
